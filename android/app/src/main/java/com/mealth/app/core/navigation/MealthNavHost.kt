@@ -12,6 +12,8 @@ import com.mealth.app.feature.family.familyScreen
 import com.mealth.app.feature.health.healthScreen
 import com.mealth.app.feature.home.HomeRoute
 import com.mealth.app.feature.home.homeScreen
+import com.mealth.app.feature.vault.DocumentRoute
+import com.mealth.app.feature.vault.documentScreen
 import com.mealth.app.feature.vault.vaultScreen
 
 /** The app's navigation graph. Each feature contributes its destinations via an extension. */
@@ -22,7 +24,10 @@ fun MealthNavHost(navController: NavHostController, startDestination: Any, modif
         familyScreen(onOpenAccount = { navController.navigate(AccountRoute) })
         accountScreen(onBack = { navController.popBackStack() })
         askScreen()
-        vaultScreen()
+        vaultScreen(onOpenDocument = { familyId, documentId ->
+            navController.navigate(DocumentRoute(familyId, documentId))
+        })
+        documentScreen(onBack = { navController.popBackStack() })
         healthScreen()
     }
 }

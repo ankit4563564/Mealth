@@ -3,6 +3,11 @@
     xmlns:tools="http://schemas.android.com/tools">
 
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- Background uploads keep running while the app is closed (WorkManager). -->
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+
+    <!-- The camera is optional: document photos are taken with the system camera app. -->
+    <uses-feature android:name="android.hardware.camera" android:required="false" />
 
     <!--
       allowBackup is disabled: medical data must not leave the device through Android
@@ -30,6 +35,17 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+
+        <!-- Hands the camera app a one-off URI to write a document photo into. -->
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.vaultfiles"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/vault_file_paths" />
+        </provider>
 
         <!-- WorkManager is initialised on demand with Hilt's worker factory. -->
         <provider

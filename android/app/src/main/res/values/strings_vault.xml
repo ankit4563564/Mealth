@@ -1,0 +1,158 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Vault home -->
+    <string name="vault_everyone">Everyone</string>
+    <string name="vault_search">Search documents</string>
+    <string name="vault_clear_search">Clear search</string>
+    <string name="vault_filter_category">Category</string>
+    <string name="vault_filter_all_categories">All categories</string>
+    <string name="vault_filter_attention">Needs attention</string>
+    <string name="vault_filter_clear">Clear filters</string>
+    <string name="vault_sort">Sort</string>
+    <string name="vault_sort_newest">Newest first</string>
+    <string name="vault_sort_oldest">Oldest first</string>
+    <string name="vault_sort_document_date">Document date</string>
+    <string name="vault_sort_title">Title</string>
+    <string name="vault_refresh">Refresh</string>
+    <string name="vault_add">Add document</string>
+    <string name="vault_recent">Documents</string>
+    <string name="vault_attention_title">Needs attention</string>
+    <string name="vault_uploads_title">Uploads</string>
+    <string name="vault_load_more">Show more</string>
+    <string name="vault_empty_title">Nothing here yet</string>
+    <string name="vault_empty_body">Add a report, prescription or scan. Mealth keeps the original exactly as you uploaded it.</string>
+    <string name="vault_no_results">No documents match. Try other words or clear the filters.</string>
+    <string name="vault_no_family">Create or join a family first. Documents always belong to a person in a family.</string>
+    <string name="vault_offline">You are offline. Documents will appear when you are back online.</string>
+    <string name="vault_read_only">You can view this family\'s documents but not add new ones.</string>
+    <string name="vault_summary">%1$d documents · %2$d being read · %3$d need attention</string>
+    <string name="vault_tag_filter">Tag: %1$s</string>
+
+    <plurals name="vault_uploads_queued">
+        <item quantity="one">%d file is uploading.</item>
+        <item quantity="other">%d files are uploading.</item>
+    </plurals>
+    <plurals name="vault_uploads_skipped">
+        <item quantity="one">%d file could not be added.</item>
+        <item quantity="other">%d files could not be added. Only PDF, JPEG, PNG and HEIC files up to 50 MB can be uploaded.</item>
+    </plurals>
+    <plurals name="vault_review_count">
+        <item quantity="one">%d detail to check</item>
+        <item quantity="other">%d details to check</item>
+    </plurals>
+
+    <string name="vault_skip_type">%1$s is not a PDF, JPEG, PNG or HEIC file.</string>
+    <string name="vault_skip_large">%1$s is larger than 50 MB.</string>
+    <string name="vault_skip_empty">%1$s is empty.</string>
+    <string name="vault_skip_unreadable">%1$s could not be read.</string>
+
+    <!-- Uploads -->
+    <string name="vault_upload_queued">Waiting to upload</string>
+    <string name="vault_upload_progress">Uploading · %1$d%%</string>
+    <string name="vault_upload_failed">Upload failed</string>
+    <string name="vault_upload_duplicate">Already in the vault</string>
+    <string name="vault_upload_retry">Retry</string>
+    <string name="vault_upload_cancel">Cancel</string>
+    <string name="vault_upload_anyway">Upload anyway</string>
+    <string name="vault_upload_open_existing">Open existing</string>
+
+    <!-- Add sheet -->
+    <string name="vault_add_title">Add to the vault</string>
+    <string name="vault_add_for">Whose document is this?</string>
+    <string name="vault_add_category">Category (optional)</string>
+    <string name="vault_add_category_auto">Let Mealth suggest</string>
+    <string name="vault_add_files">Choose files</string>
+    <string name="vault_add_camera">Take a photo</string>
+    <string name="vault_add_hint">PDF, JPEG, PNG or HEIC, up to 50 MB each. You can choose several files at once.</string>
+    <string name="vault_camera_unavailable">No camera app is available on this device.</string>
+
+    <!-- States -->
+    <string name="vault_state_uploading">Uploading</string>
+    <string name="vault_state_uploaded">Uploaded · waiting to be read</string>
+    <string name="vault_state_reading">Reading</string>
+    <string name="vault_state_classifying">Sorting</string>
+    <string name="vault_state_extracting">Finding details</string>
+    <string name="vault_state_partial">Partly read</string>
+    <string name="vault_state_searchable">Searchable</string>
+    <string name="vault_state_awaiting">Awaiting your check</string>
+    <string name="vault_state_verified">Checked</string>
+    <string name="vault_state_failed">Could not be read</string>
+    <string name="vault_uncategorised">Not sorted yet</string>
+
+    <!-- Categories -->
+    <string name="category_prescription">Prescription</string>
+    <string name="category_lab_report">Lab report</string>
+    <string name="category_imaging_report">Imaging report</string>
+    <string name="category_consultation_note">Consultation note</string>
+    <string name="category_discharge_summary">Discharge summary</string>
+    <string name="category_vaccination_record">Vaccination record</string>
+    <string name="category_investigation_order">Tests ordered</string>
+    <string name="category_referral">Referral</string>
+    <string name="category_medical_bill">Medical bill</string>
+    <string name="category_other">Other</string>
+
+    <!-- Detail -->
+    <string name="doc_back">Back</string>
+    <string name="doc_more">More actions</string>
+    <string name="doc_edit">Edit details</string>
+    <string name="doc_tags">Edit tags</string>
+    <string name="doc_download">Save a copy</string>
+    <string name="doc_delete">Delete</string>
+    <string name="doc_restore">Restore</string>
+    <string name="doc_reprocess">Read again</string>
+    <string name="doc_for">For</string>
+    <string name="doc_category">Category</string>
+    <string name="doc_category_suggested">%1$s · suggested (%2$d%% sure)</string>
+    <string name="doc_category_by_you">%1$s · set by you</string>
+    <string name="doc_date">Document date</string>
+    <string name="doc_date_unknown">Not set</string>
+    <string name="doc_added">Added</string>
+    <string name="doc_file">Original file</string>
+    <string name="doc_status">Status</string>
+    <string name="doc_tags_label">Tags</string>
+    <string name="doc_no_tags">No tags</string>
+    <string name="doc_preview">Preview</string>
+    <string name="doc_preview_loading">Opening the document…</string>
+    <string name="doc_preview_failed">The preview could not be opened.</string>
+    <string name="doc_preview_unsupported">This image type cannot be previewed on this Android version. Save a copy to view it.</string>
+    <string name="doc_preview_retry">Try again</string>
+    <string name="doc_page_of">Page %1$d of %2$d</string>
+    <string name="doc_page_previous">Previous page</string>
+    <string name="doc_page_next">Next page</string>
+    <string name="doc_extracted_title">Details found</string>
+    <string name="doc_extracted_pending">Mealth is still reading this document. Details it finds will appear here for you to check; nothing is added to health records until you confirm it.</string>
+    <string name="doc_extracted_none">No details have been found in this document yet.</string>
+    <string name="doc_history">History</string>
+    <string name="doc_versions">Versions</string>
+    <string name="doc_version_line">Version %1$d · %2$s</string>
+    <string name="doc_deleted_banner">This document is in the bin and will be removed permanently after 30 days.</string>
+    <string name="doc_delete_title">Delete this document?</string>
+    <string name="doc_delete_body">It moves to the bin for 30 days and can be restored until then. After that the file and everything read from it are removed permanently.</string>
+    <string name="doc_saved">Saved.</string>
+    <string name="doc_downloaded">Copy saved.</string>
+    <string name="doc_reprocess_started">Mealth will read this document again.</string>
+    <string name="doc_conflict">Someone else changed this document. The latest version is shown; please make your change again.</string>
+    <string name="doc_edit_title">Title</string>
+    <string name="doc_edit_date">Document date (YYYY-MM-DD)</string>
+    <string name="doc_edit_date_invalid">Enter a date like 2026-03-14.</string>
+    <string name="doc_tags_hint">Comma-separated, e.g. thyroid, annual check</string>
+    <string name="doc_tags_invalid">Tags can use letters, numbers, spaces, - and _ (up to 30 characters, 10 tags).</string>
+    <string name="doc_save">Save</string>
+    <string name="doc_cancel">Cancel</string>
+
+    <!-- History events -->
+    <string name="event_upload_started">Upload started</string>
+    <string name="event_uploaded">Uploaded</string>
+    <string name="event_upload_rejected">Upload rejected</string>
+    <string name="event_upload_cancelled">Upload cancelled</string>
+    <string name="event_updated">Details edited</string>
+    <string name="event_member_changed">Moved to another person</string>
+    <string name="event_tags_changed">Tags changed</string>
+    <string name="event_deleted">Moved to the bin</string>
+    <string name="event_restored">Restored</string>
+    <string name="event_reprocess_requested">Reading requested again</string>
+    <string name="event_processing_started">Reading started</string>
+    <string name="event_processing_failed">Reading failed</string>
+    <string name="event_processed">Reading finished</string>
+    <string name="event_other">Change: %1$s</string>
+</resources>

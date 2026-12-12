@@ -3,9 +3,13 @@ package com.mealth.app.data.remote
 import com.mealth.app.data.remote.dto.ActiveFamilyDto
 import com.mealth.app.data.remote.dto.ApiHealthDto
 import com.mealth.app.data.remote.dto.DeviceDto
+import com.mealth.app.data.remote.dto.DocumentDetailDto
+import com.mealth.app.data.remote.dto.DocumentListDto
+import com.mealth.app.data.remote.dto.DocumentUpdateDto
 import com.mealth.app.data.remote.dto.FamilyDetailDto
 import com.mealth.app.data.remote.dto.FamilyNameDto
 import com.mealth.app.data.remote.dto.FamilySummaryDto
+import com.mealth.app.data.remote.dto.HistoryDto
 import com.mealth.app.data.remote.dto.InvitationCreateDto
 import com.mealth.app.data.remote.dto.InvitationDto
 import com.mealth.app.data.remote.dto.MemberCreateDto
@@ -15,13 +19,22 @@ import com.mealth.app.data.remote.dto.MembershipUpdateDto
 import com.mealth.app.data.remote.dto.OtpChallengeDto
 import com.mealth.app.data.remote.dto.OtpRequestDto
 import com.mealth.app.data.remote.dto.OtpVerifyDto
+import com.mealth.app.data.remote.dto.PagesDto
+import com.mealth.app.data.remote.dto.PartUrlDto
+import com.mealth.app.data.remote.dto.PartUrlsRequestDto
 import com.mealth.app.data.remote.dto.RecoveryCodesDto
 import com.mealth.app.data.remote.dto.RecoveryRequestDto
 import com.mealth.app.data.remote.dto.RevokedCountDto
 import com.mealth.app.data.remote.dto.SignInDto
+import com.mealth.app.data.remote.dto.SignedUrlDto
+import com.mealth.app.data.remote.dto.TagsUpdateDto
 import com.mealth.app.data.remote.dto.TransferOwnershipDto
+import com.mealth.app.data.remote.dto.UploadCompleteDto
+import com.mealth.app.data.remote.dto.UploadCreateDto
+import com.mealth.app.data.remote.dto.UploadSessionDto
 import com.mealth.app.data.remote.dto.UserDto
 import com.mealth.app.data.remote.dto.UserUpdateDto
+import com.mealth.app.data.remote.dto.VaultOverviewDto
 import retrofit2.http.Body
 import retrofit2.http.DELETE
 import retrofit2.http.GET
@@ -29,6 +42,7 @@ import retrofit2.http.PATCH
 import retrofit2.http.POST
 import retrofit2.http.PUT
 import retrofit2.http.Path
+import retrofit2.http.Query
 
 /**
  * Mealth REST API, version 1. Paths are relative to BuildConfig.API_BASE_URL.
@@ -131,6 +145,84 @@ interface MealthApi {
 
     @POST("api/v1/invitations/{id}/decline")
     suspend fun declineInvitation(@Path("id") id: String): InvitationDto
+
+    // --- medical vault ------------------------------------------------------------------
+    // Uploads go straight to object storage through short-lived signed URLs; the API only
+    // registers them, and the signed URLs are never sent to the API host.
+    @POST("api/v1/families/{f}/documents/uploads")
+    suspend fun startUpload(@Path("f") familyId: String, @Body body: UploadCreateDto): UploadSessionDto
+
+    @GET("api/v1/families/{f}/documents/{d}/upload")
+    suspend fun uploadStatus(@Path("f") familyId: String, @Path("d") documentId: String): UploadSessionDto
+
+    @POST("api/v1/families/{f}/documents/{d}/upload/parts")
+    suspend fun partUrls(
+        @Path("f") familyId: String,
+        @Path("d") documentId: String,
+        @Body body: PartUrlsRequestDto,
+    ): List<PartUrlDto>
+
+    @POST("api/v1/families/{f}/documents/{d}/upload/complete")
+    suspend fun completeUpload(
+        @Path("f") familyId: String,
+        @Path("d") documentId: String,
+        @Body body: UploadCompleteDto,
+    ): DocumentDetailDto
+
+    @DELETE("api/v1/families/{f}/documents/{d}/upload")
+    suspend fun cancelUpload(@Path("f") familyId: String, @Path("d") documentId: String)
+
+    @Suppress("LongParameterList")
+    @GET("api/v1/families/{f}/documents")
+    suspend fun documents(
+        @Path("f") familyId: String,
+        @Query("member_id") memberId: String? = null,
+        @Query("category") category: String? = null,
+        @Query("tag") tag: String? = null,
+        @Query("needs_attention") needsAttention: Boolean? = null,
+        @Query("q") query: String? = null,
+        @Query("sort") sort: String? = null,
+        @Query("cursor") cursor: String? = null,
+        @Query("limit") limit: Int? = null,
+    ): DocumentListDto
+
+    @GET("api/v1/families/{f}/documents/overview")
+    suspend fun vaultOverview(@Path("f") familyId: String, @Query("member_id") memberId: String?): VaultOverviewDto
+
+    @GET("api/v1/families/{f}/documents/{d}")
+    suspend fun document(@Path("f") familyId: String, @Path("d") documentId: String): DocumentDetailDto
+
+    @PATCH("api/v1/families/{f}/documents/{d}")
+    suspend fun updateDocument(
+        @Path("f") familyId: String,
+        @Path("d") documentId: String,
+        @Body body: DocumentUpdateDto,
+    ): DocumentDetailDto
+
+    @PUT("api/v1/families/{f}/documents/{d}/tags")
+    suspend fun setTags(
+        @Path("f") familyId: String,
+        @Path("d") documentId: String,
+        @Body body: TagsUpdateDto,
+    ): List<String>
+
+    @DELETE("api/v1/families/{f}/documents/{d}")
+    suspend fun deleteDocument(@Path("f") familyId: String, @Path("d") documentId: String)
+
+    @POST("api/v1/families/{f}/documents/{d}/restore")
+    suspend fun restoreDocument(@Path("f") familyId: String, @Path("d") documentId: String): DocumentDetailDto
+
+    @POST("api/v1/families/{f}/documents/{d}/reprocess")
+    suspend fun reprocessDocument(@Path("f") familyId: String, @Path("d") documentId: String): DocumentDetailDto
+
+    @GET("api/v1/families/{f}/documents/{d}/download")
+    suspend fun downloadUrl(@Path("f") familyId: String, @Path("d") documentId: String): SignedUrlDto
+
+    @GET("api/v1/families/{f}/documents/{d}/pages")
+    suspend fun pages(@Path("f") familyId: String, @Path("d") documentId: String): PagesDto
+
+    @GET("api/v1/families/{f}/documents/{d}/history")
+    suspend fun history(@Path("f") familyId: String, @Path("d") documentId: String): HistoryDto
 }
 
 object AuthPaths {

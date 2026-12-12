@@ -10,15 +10,17 @@ import androidx.room.RoomDatabase
  * with a tested migration; exported schemas live in app/schemas.
  */
 @Database(
-    entities = [SyncCursorEntity::class, CachedFamilyEntity::class],
-    version = 2,
+    entities = [SyncCursorEntity::class, CachedFamilyEntity::class, PendingUploadEntity::class],
+    version = 3,
     exportSchema = true,
-    autoMigrations = [AutoMigration(from = 1, to = 2)],
+    autoMigrations = [AutoMigration(from = 1, to = 2), AutoMigration(from = 2, to = 3)],
 )
 abstract class MealthDatabase : RoomDatabase() {
     abstract fun syncCursorDao(): SyncCursorDao
 
     abstract fun familyCacheDao(): FamilyCacheDao
+
+    abstract fun pendingUploadDao(): PendingUploadDao
 
     companion object {
         /** A new file name: the M0 plaintext "mealth.db" is deleted, never migrated in place. */

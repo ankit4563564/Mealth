@@ -2,17 +2,26 @@ package com.mealth.app.e2e
 
 import com.mealth.app.core.common.AppError
 import com.mealth.app.core.common.AppResult
+import com.mealth.app.core.database.PendingUploadEntity
 import com.mealth.app.core.network.TokenRefresher
 import com.mealth.app.data.remote.dto.FamilyNameDto
 import com.mealth.app.data.remote.dto.InvitationCreateDto
+import com.mealth.app.data.remote.dto.MemberCreateDto
 import com.mealth.app.data.remote.dto.MembershipUpdateDto
 import com.mealth.app.data.repository.AuthRepository
+import com.mealth.app.data.vault.UploadEngine
+import com.mealth.app.data.vault.UploadOutcome
+import com.mealth.app.data.vault.VaultRepository
+import com.mealth.app.domain.model.DocumentQuery
 import com.mealth.app.testing.TestNetwork
 import com.mealth.app.testing.testJson
 import java.io.File
+import java.security.MessageDigest
 import java.util.UUID
 import kotlinx.coroutines.runBlocking
 import okhttp3.HttpUrl.Companion.toHttpUrl
+import okhttp3.OkHttpClient
+import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNull
@@ -117,6 +126,49 @@ class BackendEndToEndTest {
             stranger.auth.me()
         }
         assertTrue(reuse is AppResult.Failure && reuse.error == AppError.Unauthorized)
+    }
+
+    @Test
+    fun `a document uploads straight to storage and stays inside its family`() {
+        assumeTrue("set MEALTH_E2E_BASE_URL and MEALTH_E2E_OTP_LOG to run", baseUrl != null && otpLog != null)
+        val run = UUID.randomUUID().toString().take(8)
+        val owner = Device("vault-owner").apply { signIn("vault-owner-$run@example.com", "Asha") }
+        val outsider = Device("vault-outsider").apply { signIn("vault-outsider-$run@example.com", "Neha") }
+        val storage = OkHttpClient()
+        val engine = UploadEngine(owner.api, storage, testJson)
+        val vault = VaultRepository(owner.api, storage, testJson)
+        val bytes = "%PDF-1.4\n% Mealth end-to-end test document\n%%EOF\n".toByteArray()
+        val file = folder.newFile("report.pdf").apply { writeBytes(bytes) }
+
+        runBlocking {
+            val family = owner.api.createFamily(FamilyNameDto("Vault $run"))
+            val member = owner.api.createMember(family.id, MemberCreateDto("Dadi", "grandmother"))
+            val upload = PendingUploadEntity(
+                id = UUID.randomUUID().toString(), familyId = family.id, memberId = member.id,
+                displayName = "report.pdf", contentType = "application/pdf", sizeBytes = bytes.size.toLong(),
+                sha256 = MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it) },
+                stagedPath = file.path, title = null, category = "lab_report", allowDuplicate = false,
+                state = "queued", documentId = null, uploadedBytes = 0, errorCode = null, errorMessage = null,
+                duplicateOf = null, createdAt = 0,
+            )
+            val outcome = engine.run(upload, file, onRegistered = {}, onProgress = {})
+            assertTrue("upload failed: $outcome", outcome is UploadOutcome.Done)
+            val documentId = (outcome as UploadOutcome.Done).documentId
+
+            // Running it again (e.g. a retried worker) changes nothing.
+            assertEquals(outcome, engine.run(upload, file, onRegistered = {}, onProgress = {}))
+            // The same file again is recognised as a duplicate.
+            val again = engine.run(upload.copy(id = UUID.randomUUID().toString()), file, onRegistered = {
+            }, onProgress = {})
+            assertEquals(UploadOutcome.Duplicate(documentId), again)
+
+            val listed = (vault.documents(family.id, DocumentQuery()) as AppResult.Success).value.documents
+            assertEquals(listOf(documentId), listed.map { it.id })
+            assertArrayEquals(bytes, (vault.original(family.id, documentId) as AppResult.Success).value)
+
+            assertEquals(404, httpStatus { outsider.api.document(family.id, documentId) })
+            assertEquals(404, httpStatus { outsider.api.downloadUrl(family.id, documentId) })
+        }
     }
 
     private companion object {

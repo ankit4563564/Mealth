@@ -35,7 +35,7 @@ Integration tests run against a dedicated `mealth_test` database, never the deve
 | --- | --- | --- |
 | JVM unit | `app/src/test` | ViewModels with fake repositories (`MainDispatcherRule`); `apiCall` error mapping against `MockWebServer`; encrypted session store; database key lifecycle (create, reuse, invalidation recovery, destroy); token refresh (retry, single refresh under concurrency, reuse → signed out, offline keeps session); sign-in and code-entry ViewModels through real Retrofit (validation, countdown, resend, error mapping) |
 | Robolectric UI | `app/src/test/.../VerifyScreenTest.kt` | Code entry screen: countdown vs resend, input reaches the ViewModel |
-| JVM end-to-end (opt-in) | `app/src/test/.../e2e` | With `MEALTH_E2E_BASE_URL` and `MEALTH_E2E_OTP_LOG` set: three people sign in against a running API through the app's networking code, share a family, roles enforced, refresh rotation, logout revokes. Skipped otherwise. |
+| JVM end-to-end (opt-in) | `app/src/test/.../e2e` | With `MEALTH_E2E_BASE_URL` and `MEALTH_E2E_OTP_LOG` set: three people sign in against a running API through the app's networking code, share a family, roles enforced, refresh rotation, logout revokes; a document uploads straight to object storage through signed URLs (idempotent retry, duplicate detection, byte-exact download, outsider gets 404). Skipped otherwise. |
 | Instrumented | `app/src/androidTest` | Launch smoke test; SQLCipher database file has no plaintext header or content, survives reopen, is wiped with its key (needs a device: not run in CI yet) |
 | Next | | Room migration tests from exported schemas; Compose screenshot tests for design-system components; accessibility checks (`isTraversalGroup`, touch-target and contrast checks) |
 

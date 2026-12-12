@@ -3,6 +3,7 @@ package com.mealth.app.core.session
 import android.content.Context
 import com.mealth.app.core.database.LocalDatabase
 import com.mealth.app.core.security.SecretCipher
+import com.mealth.app.data.vault.UploadManager
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
@@ -22,6 +23,9 @@ object SessionModule {
 
     @Provides
     @Singleton
-    fun provideSessionTerminator(store: SessionStore, database: LocalDatabase): SessionTerminator =
-        SessionTerminator(store, database)
+    fun provideSessionTerminator(
+        store: SessionStore,
+        database: LocalDatabase,
+        uploads: dagger.Lazy<UploadManager>,
+    ): SessionTerminator = SessionTerminator(store, database, listOf({ uploads.get().wipe() }))
 }

@@ -27,7 +27,6 @@
     <!-- Feature foundations (screens arrive in later milestones) -->
     <string name="family_title">Family</string>
     <string name="vault_title">Medical Vault</string>
-    <string name="vault_body">Reports, prescriptions and scans, privately stored and easy to find again.</string>
     <string name="ask_title">Ask Mealth</string>
     <string name="ask_body">Ask questions about your family\'s records in your own words, by typing or speaking.</string>
     <string name="health_title">Health</string>

@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Only the camera capture folder is shareable, and only with the camera app the user
+  opens, for the single photo being taken. Staged uploads are never exposed.
+-->
+<paths>
+    <files-path name="camera" path="vault-camera/" />
+</paths>
