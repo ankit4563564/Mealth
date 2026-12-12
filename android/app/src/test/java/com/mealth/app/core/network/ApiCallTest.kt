@@ -61,7 +61,7 @@ class ApiCallTest {
             ),
         )
         assertEquals(
-            AppResult.Failure(AppError.Server(httpStatus = 503, code = "service_unavailable")),
+            AppResult.Failure(AppError.Server(httpStatus = 503, code = "service_unavailable", message = "x")),
             apiCall(json) { api.getHealth() },
         )
     }

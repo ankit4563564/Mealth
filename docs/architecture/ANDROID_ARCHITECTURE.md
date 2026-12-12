@@ -80,8 +80,10 @@ User event ─▶ ViewModel ─▶ UseCase ─▶ Repository ─▶ (Room | Data
 
 - Type-safe routes: `@Serializable data object HomeRoute`, etc.
 - Each feature exposes `NavGraphBuilder.<feature>Screen(...)`; `MealthNavHost` composes them.
-- Start destination is decided once from the persisted onboarding flag; the splash screen
-  stays visible until it is known (`MainViewModel`).
+- `MainViewModel` combines the onboarding flag and the restored session; the splash screen
+  stays visible until both are known. Signed out → `AuthFlow` (onboarding, sign-in, code,
+  recovery); signed in without a name → profile setup; signed in → `MealthApp`, keyed by
+  session ID so nothing from a previous account survives in memory.
 - Bottom navigation: Home · Family · Ask · Vault · Health. Ask sits in the centre because
   conversation is the product's primary shortcut.
 
@@ -99,11 +101,14 @@ User event ─▶ ViewModel ─▶ UseCase ─▶ Repository ─▶ (Room | Data
 
 - `allowBackup=false` and data-extraction rules exclude all app data from cloud backup and
   device transfer.
-- Room is configured but currently holds only sync bookkeeping (`sync_cursors`). Before
-  any medical data is cached, the database will be encrypted with SQLCipher using a
-  random passphrase wrapped by `SecretCipher` (Keystore). This is a gate in the roadmap.
+- The Room database (`mealth-secure.db`) is encrypted with **SQLCipher**: Room by itself
+  does not encrypt. The passphrase is random, wrapped by `SecretCipher` (Keystore), and
+  destroyed on sign-out. It caches families for offline display and sync bookkeeping. See
+  [AUTHENTICATION.md](../security/AUTHENTICATION.md#local-database-encryption).
+- Session tokens live in `EncryptedSessionStore` (Keystore AES-GCM, no-backup storage).
 - DataStore holds only non-sensitive preferences.
-- OkHttp logs only request lines in debug builds; bodies are never logged.
+- OkHttp logs only request lines in debug builds; headers (tokens) and bodies are never logged.
+- `AuthInterceptor` + `TokenAuthenticator` attach tokens and refresh them once, serialised.
 
 ## WorkManager
 

@@ -16,7 +16,9 @@
 | Unit | `backend/tests/unit` | nothing | Settings validation, error envelope, request IDs, CORS, docs exposure, readiness logic with simulated failures, worker registry |
 | Integration | `backend/tests/integration` (`@pytest.mark.integration`) | PostgreSQL + pgvector (`MEALTH_TEST_DATABASE_URL`) | Migrations down/up + `alembic check` drift, pgvector usable, UTC sessions, `updated_at` trigger, job queue: idempotency, transactional enqueue, concurrent exclusive claims, priority/scheduling, retry/backoff/dead, lease ownership, lease recovery, worker loop |
 | API contract (next) | `tests/contract` | — | OpenAPI snapshot diffed in CI to catch breaking changes |
-| Isolation (with Identity) | `tests/integration/security` | PostgreSQL | For every family-scoped endpoint: another family's IDs → 404 |
+| Auth API (M1) | `tests/integration/test_auth_api.py` | PostgreSQL | OTP request/verify, expiry, attempts, cooldown and rate limits, no codes in responses or audit, refresh rotation and reuse detection, logout, device revocation, recovery |
+| Families API (M1) | `tests/integration/test_family_api.py` | PostgreSQL | Two families (Sharma: owner, admin, caregiver, member; Patel: owner, member): every endpoint for cross-family 404s and role 403s, invitations, duplicates, ownership transfer, caregiver scoping, concurrency |
+| Row-level security (M1) | `tests/integration/test_rls.py` | PostgreSQL, `MEALTH_TEST_APP_DATABASE_URL` | Direct SQL as `mealth_app`: no rows without context, isolation per table, escalation blocked, pooled-connection context leakage, audit append-only and tamper detection |
 
 Commands:
 
@@ -31,8 +33,10 @@ Integration tests run against a dedicated `mealth_test` database, never the deve
 
 | Layer | Location | What it covers |
 | --- | --- | --- |
-| JVM unit | `app/src/test` | ViewModels with fake repositories (`MainDispatcherRule`); `apiCall` error mapping against `MockWebServer` (success, envelope codes, 401/404, malformed JSON, timeout, connection refused) |
-| Instrumented | `app/src/androidTest` | Launch smoke test (fresh install → onboarding) |
+| JVM unit | `app/src/test` | ViewModels with fake repositories (`MainDispatcherRule`); `apiCall` error mapping against `MockWebServer`; encrypted session store; database key lifecycle (create, reuse, invalidation recovery, destroy); token refresh (retry, single refresh under concurrency, reuse → signed out, offline keeps session); sign-in and code-entry ViewModels through real Retrofit (validation, countdown, resend, error mapping) |
+| Robolectric UI | `app/src/test/.../VerifyScreenTest.kt` | Code entry screen: countdown vs resend, input reaches the ViewModel |
+| JVM end-to-end (opt-in) | `app/src/test/.../e2e` | With `MEALTH_E2E_BASE_URL` and `MEALTH_E2E_OTP_LOG` set: three people sign in against a running API through the app's networking code, share a family, roles enforced, refresh rotation, logout revokes. Skipped otherwise. |
+| Instrumented | `app/src/androidTest` | Launch smoke test; SQLCipher database file has no plaintext header or content, survives reopen, is wiped with its key (needs a device: not run in CI yet) |
 | Next | | Room migration tests from exported schemas; Compose screenshot tests for design-system components; accessibility checks (`isTraversalGroup`, touch-target and contrast checks) |
 
 Commands (require the Android SDK):

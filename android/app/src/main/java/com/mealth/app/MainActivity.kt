@@ -6,10 +6,14 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.mealth.app.core.designsystem.theme.MealthTheme
 import com.mealth.app.core.navigation.MealthApp
+import com.mealth.app.core.session.SessionState
+import com.mealth.app.feature.auth.AuthFlow
+import com.mealth.app.feature.auth.ProfileSetup
 import dagger.hilt.android.AndroidEntryPoint
 
 @AndroidEntryPoint
@@ -24,9 +28,21 @@ class MainActivity : ComponentActivity() {
         setContent {
             val uiState by viewModel.uiState.collectAsStateWithLifecycle()
             MealthTheme {
-                val ready = uiState as? MainUiState.Ready
-                if (ready != null) {
-                    MealthApp(onboardingCompleted = ready.onboardingCompleted)
+                when (val ready = uiState) {
+                    MainUiState.Loading -> Unit
+                    is MainUiState.Ready -> when (val session = ready.session) {
+                        is SessionState.SignedOut -> AuthFlow(
+                            onboardingCompleted = ready.onboardingCompleted,
+                            signOutReason = session.reason,
+                        )
+                        is SessionState.SignedIn ->
+                            if (ready.needsProfile) {
+                                ProfileSetup()
+                            } else {
+                                // Keyed by session so a new sign-in starts with fresh screens.
+                                key(session.sessionId) { MealthApp() }
+                            }
+                    }
                 }
             }
         }

@@ -13,3 +13,7 @@
     public static int d(...);
     public static int i(...);
 }
+
+# SQLCipher is called from native code (JNI); keep its classes and members intact.
+-keep,includedescriptorclasses class net.zetetic.database.** { *; }
+-keep,includedescriptorclasses interface net.zetetic.database.** { *; }

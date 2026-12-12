@@ -64,6 +64,14 @@ android {
 
     testOptions {
         unitTests.isReturnDefaultValues = true
+        // Robolectric (JVM Compose and Android framework tests) needs merged resources.
+        unitTests.isIncludeAndroidResources = true
+        unitTests.all { test ->
+            // Opt-in end-to-end test against a running local backend (see docs/TESTING_STRATEGY.md).
+            listOf("MEALTH_E2E_BASE_URL", "MEALTH_E2E_OTP_LOG").forEach { name ->
+                System.getenv(name)?.let { test.environment(name, it) }
+            }
+        }
     }
 
     lint {
@@ -110,6 +118,7 @@ dependencies {
     debugImplementation(libs.androidx.compose.ui.tooling)
     debugImplementation(libs.androidx.compose.ui.test.manifest)
 
+    implementation(libs.sqlcipher.android)
     implementation(libs.androidx.room.runtime)
     implementation(libs.androidx.room.ktx)
     ksp(libs.androidx.room.compiler)
@@ -130,9 +139,14 @@ dependencies {
     testImplementation(libs.junit)
     testImplementation(libs.kotlinx.coroutines.test)
     testImplementation(libs.okhttp.mockwebserver)
+    testImplementation(libs.robolectric)
+    testImplementation(libs.androidx.test.core)
+    testImplementation(platform(libs.androidx.compose.bom))
+    testImplementation(libs.androidx.compose.ui.test.junit4)
 
     androidTestImplementation(platform(libs.androidx.compose.bom))
     androidTestImplementation(libs.androidx.test.junit)
     androidTestImplementation(libs.androidx.test.espresso)
     androidTestImplementation(libs.androidx.compose.ui.test.junit4)
+    androidTestImplementation(libs.kotlinx.coroutines.test)
 }

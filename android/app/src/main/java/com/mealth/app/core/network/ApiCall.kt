@@ -36,15 +36,24 @@ internal fun HttpException.toAppError(json: Json): AppError {
     return when (status) {
         401 -> AppError.Unauthorized
         404 -> AppError.NotFound
-        else -> AppError.Server(httpStatus = status, code = errorCode(json))
+        else -> {
+            val error = errorBody(json)
+            AppError.Server(
+                httpStatus = status,
+                code = error?.code,
+                message = error?.message,
+                retryAfterSeconds = response()?.headers()?.get("Retry-After")?.toIntOrNull(),
+                detail = error?.details?.firstOrNull()?.message,
+            )
+        }
     }
 }
 
-private fun HttpException.errorCode(json: Json): String? {
+private fun HttpException.errorBody(json: Json): ApiErrorBody? {
     val body = response()?.errorBody()?.string().orEmpty()
     if (body.isBlank()) return null
     return try {
-        json.decodeFromString(ApiErrorEnvelope.serializer(), body).error.code
+        json.decodeFromString(ApiErrorEnvelope.serializer(), body).error
     } catch (ignored: SerializationException) {
         null
     } catch (ignored: IllegalArgumentException) {

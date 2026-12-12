@@ -7,33 +7,37 @@ Mealth stores some of the most sensitive data a family has. The baseline rule:
 
 Status legend: ✅ implemented in the foundation · 🔜 designed, implemented in a named milestone.
 
-## 1. Authentication 🔜 (Identity milestone)
+## 1. Authentication ✅ (M1)
 
-- Primary sign-in: phone number or email with one-time code; optional passkeys.
-  Passwords are not stored by Mealth.
-- Tokens: short-lived access token (≈15 min, JWT signed with an asymmetric key, `kid`
-  rotation) plus a rotating, single-use refresh token stored hashed server-side, bound to a
-  device record.
-- Refresh-token reuse detection revokes the whole token family (stolen-token defence).
-- Rate limiting and lockout on code requests and verification attempts.
-- The app stores tokens encrypted with `SecretCipher` (Android Keystore); optional
-  biometric unlock gates the app UI locally.
+- Sign-in with phone number or email and a one-time code; no passwords. Codes are random,
+  expire in 10 minutes, allow 5 attempts, are stored only as keyed hashes and are rate-limited
+  per identifier, per IP and by resend cooldown. Delivery is behind a replaceable provider
+  ([OTP_DELIVERY.md](OTP_DELIVERY.md)).
+- 15-minute access tokens (JWT, HS256; the signing secret rotates by keeping the previous one valid for one token lifetime) and
+  rotating single-use refresh tokens stored as keyed hashes, bound to a device session;
+  refresh-token reuse revokes the session.
+- Account recovery with one-time recovery codes.
+- The app stores tokens encrypted with `SecretCipher` (Android Keystore).
+- 🔜 Biometric / idle app lock (not in M1). 🔜 Passkeys.
+- Details: [AUTHENTICATION.md](AUTHENTICATION.md).
 
-## 2. Authorisation 🔜
+## 2. Authorisation ✅ (M1)
 
-- Roles per family membership: `owner`, `manager` (can edit), `viewer`, and `carer`
-  (scoped to specific members and capabilities).
-- Every request resolves `(user, family, role, member scope)` in one dependency; services
-  receive this context and cannot query without it.
-- Deny by default; permissions are allow-lists per action.
-- Cross-family access returns 404 (existence is not revealed).
+- Roles per family membership: `owner`, `admin`, `caregiver` (scoped to assigned family
+  members) and `member`; permissions are allow-lists in one table.
+- Every family endpoint resolves the caller's membership from the database; client-supplied
+  family IDs are never trusted. Cross-family access returns 404; missing permissions return
+  403 and are audit-logged.
+- Details: [ACCESS_CONTROL.md](ACCESS_CONTROL.md).
 
-## 3. Family-level data isolation 🔜 (with ✅ groundwork)
+## 3. Family-level data isolation ✅ (M1)
 
-- ✅ Convention: every family-data table carries `family_id` and is filtered by it
+- Every family-data table carries `family_id`
   ([DATABASE_CONVENTIONS.md](../database/DATABASE_CONVENTIONS.md)).
-- 🔜 PostgreSQL row-level security as a second barrier (application role ≠ table owner).
-- 🔜 Automated tests for every endpoint asserting that another family's IDs yield 404.
+- ✅ PostgreSQL row-level security as a second barrier: the API runs as `mealth_app` (no
+  superuser, no `BYPASSRLS`, owns no tables) with a transaction-scoped user context and
+  restrictive context-required policies. Tested directly against the database.
+- ✅ Isolation tests with two families for every M1 endpoint.
 - Search, embeddings and Ask Mealth retrieval are filtered by family **before** ranking,
   so no other family's passages can ever reach a prompt.
 
@@ -63,23 +67,26 @@ Status legend: ✅ implemented in the foundation · 🔜 designed, implemented i
 | In transit | TLS 1.2+ everywhere; ✅ release app allows HTTPS only (network security config); ✅ debug cleartext limited to the emulator host/localhost. |
 | At rest (server) | Managed PostgreSQL storage encryption + encrypted backups; object storage SSE. |
 | Field-level (server) 🔜 | Highly sensitive identifiers (e.g. government health IDs, if ever stored) encrypted at the application layer with envelope encryption (KMS data keys). |
-| At rest (device) | ✅ Keystore AES-256-GCM `SecretCipher` for small secrets. 🔜 SQLCipher for Room **before any medical record is cached on the device**; passphrase random, wrapped by Keystore. |
+| At rest (device) | ✅ Keystore AES-256-GCM `SecretCipher` for tokens. ✅ SQLCipher-encrypted Room database (M1); random 32-byte passphrase wrapped by the Keystore, destroyed on sign-out, recreated if the Keystore key is invalidated. Room alone does not encrypt. |
 | Backups (device) | ✅ Android backup and device transfer disabled for app data. |
 
-## 7. Session management 🔜
+## 7. Session management ✅ (M1)
 
-- Device list with last-seen time; users can revoke any device.
-- Sign-out revokes the refresh token server-side and wipes local caches and keys.
-- Sensitive actions (sharing, export, deletion) require recent authentication.
-- Idle app lock (configurable) for shared family devices.
+- ✅ Device list with last-active time; users can revoke any device or all others.
+- ✅ Sign-out revokes the session server-side and wipes the local token store, the encrypted
+  database and its key.
+- ✅ Generating recovery codes requires a sign-in within the last 15 minutes; 🔜 the same for
+  sharing, export and deletion when they exist.
+- 🔜 Idle app lock for shared family devices.
 
-## 8. Audit trails 🔜
+## 8. Audit trails ✅ (M1)
 
-- Append-only `audit_events` for security events: sign-in, token refresh anomalies, role
-  changes, share grants/revocations, document view/download/export, deletions.
-- Records actor, family, target ID, action, outcome, timestamp, request ID; **no content**.
-- Owners can see their family's access history in the app.
-- ✅ Every request already carries a request ID in logs and responses.
+- ✅ Append-only, hash-chained `audit_events` for sign-in, token reuse, recovery, family,
+  invitation, role and access changes, profile views and denied permission checks.
+- ✅ Records identifiers and outcomes only: **no codes, tokens, contact details or medical
+  content**.
+- ✅ Owners and admins can read their family's audit log through the API.
+- Details: [AUDIT_LOGGING.md](AUDIT_LOGGING.md).
 
 ## 9. Secret management
 

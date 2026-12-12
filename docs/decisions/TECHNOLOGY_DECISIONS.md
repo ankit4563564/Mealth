@@ -116,7 +116,7 @@ taken") with confirmation prompts for anything that changes data.
 
 **Decision.** Validate configuration at startup and refuse unsafe production settings; no
 content in logs; HTTPS-only release builds; Android backups disabled; Keystore-wrapped local
-secrets; SQLCipher before caching medical data. See
+secrets; SQLCipher before caching any family data (done in M1, ADR-015). See
 [SECURITY_AND_PRIVACY.md](../security/SECURITY_AND_PRIVACY.md).
 
 ## ADR-012 — Tooling and dependency pinning
@@ -130,6 +130,39 @@ releases (AGP 8.11.1, Kotlin 2.1.21, KSP 2.1.21-2.0.2, Hilt 2.56.2, Compose BOM
 2025.06.01). Maven Central artefacts were verified to exist; Google Maven artefacts (AGP,
 AndroidX) could not be fetched from the build sandbox, so they are first verified by CI.
 A dependency-update bot (Renovate or Dependabot) should move the set forward in groups.
+
+## ADR-013 — OTP sign-in with server-checked sessions (M1)
+
+**Decision.** Phone or email one-time codes, no passwords. Short-lived HS256 JWT access
+tokens whose session row is checked on every request (so revocation is immediate), and
+opaque rotating refresh tokens stored as keyed hashes with reuse detection. Delivery behind
+an `OtpSender` port (development logger, signed webhook to a relay).
+**Why.** Passwords are a poor fit for families sharing devices and for older relatives;
+checking the session per request trades one indexed lookup for instant logout and device
+revocation; a single API service needs no asymmetric keys yet.
+**Revisit** when a second service must verify tokens (move to EdDSA/ES256 with `kid`).
+
+## ADR-014 — PostgreSQL row-level security with a restricted role (M1)
+
+**Decision.** The API connects as `mealth_app` (no superuser, no `BYPASSRLS`, owns no
+tables); migrations run as the owner. The user ID is set per transaction with
+`set_config(..., true)`; restrictive policies require it; permissive policies mirror the
+role matrix through `SECURITY DEFINER` helpers. See
+[ACCESS_CONTROL.md](../security/ACCESS_CONTROL.md).
+**Why.** A second, independent barrier so that one missed check in the API cannot leak
+another family's data; transaction-local settings are safe with connection pooling
+(including PgBouncer in transaction mode).
+
+## ADR-015 — SQLCipher for the Android database (M1)
+
+**Decision.** Room runs on SQLCipher (`net.zetetic:sqlcipher-android`) through
+`SupportOpenHelperFactory`, with a random 32-byte passphrase wrapped by an Android Keystore
+AES-GCM key and stored in no-backup storage. The database is a disposable cache: an
+invalidated key or sign-out deletes it.
+**Why.** Room has no encryption of its own. Full-database encryption covers every table,
+index and journal; treating the cache as disposable makes key loss a re-sync rather than
+data loss.
+**Cost.** About 4–8 MB of native libraries per ABI and a small CPU overhead per page.
 
 ---
 

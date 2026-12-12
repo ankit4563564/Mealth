@@ -28,8 +28,18 @@ sealed interface AppError {
 
     data object NotFound : AppError
 
-    /** The server returned an error. [code] is the API's machine-readable error code. */
-    data class Server(val httpStatus: Int, val code: String?) : AppError
+    /**
+     * The server returned an error. [code] is the API's machine-readable error code,
+     * [message] its plain-language explanation and [retryAfterSeconds] the wait the server
+     * asked for when rate limiting.
+     */
+    data class Server(
+        val httpStatus: Int,
+        val code: String?,
+        val message: String? = null,
+        val retryAfterSeconds: Int? = null,
+        val detail: String? = null,
+    ) : AppError
 
     /** Anything else, e.g. a response the app could not parse. */
     data object Unknown : AppError

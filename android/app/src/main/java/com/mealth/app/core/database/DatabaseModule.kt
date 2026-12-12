@@ -1,12 +1,13 @@
 package com.mealth.app.core.database
 
 import android.content.Context
-import androidx.room.Room
+import com.mealth.app.core.security.SecretCipher
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
 import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
+import java.io.File
 import javax.inject.Singleton
 
 @Module
@@ -14,9 +15,16 @@ import javax.inject.Singleton
 object DatabaseModule {
     @Provides
     @Singleton
-    fun provideDatabase(@ApplicationContext context: Context): MealthDatabase =
-        Room.databaseBuilder(context, MealthDatabase::class.java, MealthDatabase.NAME).build()
+    fun provideDatabaseKeyManager(@ApplicationContext context: Context, cipher: SecretCipher): DatabaseKeyManager =
+        DatabaseKeyManager(
+            cipher = cipher,
+            // No-backup storage: the wrapped key must never reach a backup or another device.
+            keyFile = File(context.noBackupFilesDir, "mealth-db.key"),
+            databaseFiles = { LocalDatabase.databaseFiles(context) },
+        )
 
     @Provides
-    fun provideSyncCursorDao(database: MealthDatabase): SyncCursorDao = database.syncCursorDao()
+    @Singleton
+    fun provideLocalDatabase(@ApplicationContext context: Context, keyManager: DatabaseKeyManager): LocalDatabase =
+        LocalDatabase(context, keyManager)
 }

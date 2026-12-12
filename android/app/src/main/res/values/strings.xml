@@ -26,7 +26,6 @@
 
     <!-- Feature foundations (screens arrive in later milestones) -->
     <string name="family_title">Family</string>
-    <string name="family_body">Add the people you care for and keep their health records together, with clear permissions for each person.</string>
     <string name="vault_title">Medical Vault</string>
     <string name="vault_body">Reports, prescriptions and scans, privately stored and easy to find again.</string>
     <string name="ask_title">Ask Mealth</string>
@@ -34,6 +33,124 @@
     <string name="health_title">Health</string>
     <string name="health_body">Timelines, medications, appointments and insights for every family member.</string>
     <string name="coming_soon">Arriving in an upcoming release</string>
+
+    <!-- Sign in -->
+    <string name="auth_eyebrow">Sign in</string>
+    <string name="auth_title">Let\'s make sure it\'s you.</string>
+    <string name="auth_body">Enter your mobile number or email address. We\'ll send you a one-time code. No passwords to remember.</string>
+    <string name="auth_identifier_label">Mobile number or email</string>
+    <string name="auth_identifier_hint">For example 98765 43210 or name@example.com</string>
+    <string name="auth_identifier_invalid">Enter a mobile number with at least 8 digits, or a full email address.</string>
+    <string name="auth_send_code">Send code</string>
+    <string name="auth_use_recovery">Can\'t receive codes? Use a recovery code</string>
+    <string name="auth_session_expired">Your session ended. Please sign in again.</string>
+    <string name="auth_session_revoked">For your security, this device was signed out. Please sign in again.</string>
+    <string name="auth_storage_reset">We couldn\'t unlock this device\'s secure storage, so we signed you out to keep your data safe.</string>
+    <plurals name="auth_rate_limited">
+        <item quantity="one">Too many attempts. Please wait %1$d second and try again.</item>
+        <item quantity="other">Too many attempts. Please wait %1$d seconds and try again.</item>
+    </plurals>
+    <string name="auth_rate_limited_later">Too many attempts. Please try again a little later.</string>
+
+    <!-- Code entry -->
+    <string name="otp_title">Enter the 6-digit code</string>
+    <string name="otp_body">We sent it to %1$s. It expires in 10 minutes.</string>
+    <string name="otp_code_label">Verification code</string>
+    <string name="otp_verify">Verify</string>
+    <string name="otp_resend">Send a new code</string>
+    <string name="otp_resend_in">You can request a new code in %1$d s</string>
+    <string name="otp_resent">A new code is on its way.</string>
+    <string name="otp_wrong">That code isn\'t right. %1$s</string>
+    <string name="otp_expired">This code has expired. Request a new one.</string>
+    <string name="otp_burned">Too many incorrect attempts. Request a new code.</string>
+    <string name="otp_change">Use a different number or email</string>
+
+    <!-- Profile -->
+    <string name="profile_title">What should your family call you?</string>
+    <string name="profile_body">This name is shown to the people you share health records with.</string>
+    <string name="profile_name_label">Your name</string>
+    <string name="profile_continue">Continue</string>
+
+    <!-- Recovery -->
+    <string name="recovery_title">Sign in with a recovery code</string>
+    <string name="recovery_body">Use one of the recovery codes you saved. For your safety, every other device will be signed out.</string>
+    <string name="recovery_code_label">Recovery code</string>
+    <string name="recovery_submit">Sign in</string>
+    <string name="recovery_invalid">That recovery code isn\'t valid for this account.</string>
+    <string name="back">Back</string>
+
+    <!-- Family -->
+    <string name="family_eyebrow">Your family</string>
+    <string name="family_switch">Switch family</string>
+    <string name="family_create_title">Start your family space</string>
+    <string name="family_create_body">Create a private space for the people you care for. You\'ll be its owner and decide who can see what.</string>
+    <string name="family_name_label">Family name</string>
+    <string name="family_create">Create family</string>
+    <string name="family_create_another">Create another family</string>
+    <string name="family_offline">You\'re offline. Showing what was saved on this device.</string>
+    <string name="family_profiles">Profiles</string>
+    <string name="family_profiles_empty">No profiles yet. Add the people whose health you look after.</string>
+    <string name="family_add_profile">Add a profile</string>
+    <string name="family_profile_name">Name</string>
+    <string name="family_profile_relationship">Relationship (optional)</string>
+    <string name="family_people">People with access</string>
+    <string name="family_you">You</string>
+    <string name="family_invite">Invite someone</string>
+    <string name="family_invitations_sent">Invitations sent</string>
+    <string name="family_invitation_cancel">Cancel</string>
+    <string name="family_pending_invite">%1$s invited you to join %2$s as %3$s.</string>
+    <string name="family_accept">Join</string>
+    <string name="family_decline">Decline</string>
+    <string name="family_leave">Leave this family</string>
+    <string name="family_your_role">You are the %1$s</string>
+    <string name="family_save">Save</string>
+    <string name="family_cancel">Cancel</string>
+
+    <string name="role_owner">Owner</string>
+    <string name="role_admin">Administrator</string>
+    <string name="role_caregiver">Caregiver</string>
+    <string name="role_member">Member</string>
+    <string name="role_owner_desc">Full control, including deleting records and handing over ownership.</string>
+    <string name="role_admin_desc">Manages profiles, invitations and access for caregivers and members. Can view the access history.</string>
+    <string name="role_caregiver_desc">Sees, uploads and edits records only for the profiles you assign.</string>
+    <string name="role_member_desc">Sees, uploads and edits records for every profile. Can\'t delete, share or manage access.</string>
+
+    <string name="invite_title">Invite to %1$s</string>
+    <string name="invite_identifier">Their mobile number or email</string>
+    <string name="invite_role">What can they do?</string>
+    <string name="invite_assign">Which profiles will they care for?</string>
+    <string name="invite_send">Send invitation</string>
+    <string name="invite_sent">Invitation saved. They\'ll see it when they sign in with %1$s.</string>
+
+    <string name="access_title">%1$s\'s access</string>
+    <string name="access_role">Role</string>
+    <string name="access_assignments">Assigned profiles</string>
+    <string name="access_remove">Remove access</string>
+    <string name="access_remove_confirm">Remove %1$s from this family? They will immediately lose access to every record.</string>
+    <string name="access_transfer">Make owner</string>
+    <string name="access_transfer_confirm">Make %1$s the owner? You will become an administrator.</string>
+    <string name="access_someone">Someone</string>
+
+    <!-- Account -->
+    <string name="account_title">Account &amp; security</string>
+    <string name="account_open">Account and security</string>
+    <string name="account_signed_in_as">Signed in with %1$s</string>
+    <string name="account_devices">Signed-in devices</string>
+    <string name="account_this_device">This device</string>
+    <string name="account_last_active">Last active %1$s</string>
+    <string name="account_sign_out_device">Sign out</string>
+    <string name="account_sign_out_others">Sign out all other devices</string>
+    <plurals name="account_signed_out_others">
+        <item quantity="one">Signed out %1$d other device.</item>
+        <item quantity="other">Signed out %1$d other devices.</item>
+    </plurals>
+    <string name="account_recovery">Recovery codes</string>
+    <string name="account_recovery_body">If you lose access to your phone or email, a recovery code lets you sign in once. Creating new codes replaces the old ones.</string>
+    <string name="account_recovery_create">Create recovery codes</string>
+    <string name="account_recovery_reauth">For your security, sign in again within the last 15 minutes to create recovery codes.</string>
+    <string name="account_recovery_codes_note">Write these down and keep them somewhere safe. They won\'t be shown again.</string>
+    <string name="account_sign_out">Sign out of this device</string>
+    <string name="account_sign_out_note">Signing out removes your family\'s data from this device.</string>
 
     <!-- Errors -->
     <string name="error_network">We couldn\'t reach Mealth. Check your connection and try again.</string>

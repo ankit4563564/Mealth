@@ -14,7 +14,7 @@ This repository is a monorepo:
 | [`docs/`](docs) | Product, design, architecture, API, database, security, testing, decisions, roadmap |
 | [`scripts/`](scripts) | Developer commands |
 
-Status: **M0 — Foundation**. See [docs/IMPLEMENTATION_ROADMAP.md](docs/IMPLEMENTATION_ROADMAP.md).
+Status: **M1 — Identity, families and access control** (on top of M0 — Foundation). See [docs/IMPLEMENTATION_ROADMAP.md](docs/IMPLEMENTATION_ROADMAP.md).
 
 ## Prerequisites
 
@@ -59,7 +59,12 @@ cd backend && uv sync && cd ..
 scripts/run-api.sh
 ```
 
-`run-api.sh` applies migrations and serves the API with auto-reload on http://127.0.0.1:8000.
+`run-api.sh` applies migrations (as the owner role) and serves the API with auto-reload on
+http://127.0.0.1:8000, connected as the restricted `mealth_app` role that `dev-up.sh` creates.
+
+Sign-in codes are not sent anywhere locally: the development OTP provider writes them to the
+API's log (`DEVELOPMENT OTP ... code 123456`). `scripts/smoke-auth.sh` runs the whole
+sign-in → create family → logout flow against a running API.
 
 ```bash
 curl http://127.0.0.1:8000/health/live
@@ -105,6 +110,14 @@ and add that host to `app/src/debug/res/xml/network_security_config.xml` (cleart
 only allowed for explicitly listed development hosts) and run the API with
 `--host 0.0.0.0`.
 
+End-to-end tests of the app's networking and auth code against a running local API:
+
+```bash
+scripts/run-api.sh 2>&1 | tee /tmp/mealth-api.log      # in another terminal
+cd android
+MEALTH_E2E_BASE_URL=http://127.0.0.1:8000/ MEALTH_E2E_OTP_LOG=/tmp/mealth-api.log ./gradlew testDebugUnitTest
+```
+
 Kotlin style:
 
 ```bash
@@ -121,18 +134,55 @@ docker run --rm --network host --env-file .env mealth-api
 
 ## API endpoints
 
+Every `/api/v1` endpoint except health and the sign-in endpoints needs a bearer access
+token; family endpoints also check membership and role (see
+[ACCESS_CONTROL.md](docs/security/ACCESS_CONTROL.md)).
+
 | Method | Path | Description |
 | --- | --- | --- |
-| GET | `/health/live` | Liveness (process is up) |
-| GET | `/health/ready` | Readiness: PostgreSQL + pgvector + object storage; 503 with per-check status when not ready |
-| GET | `/api/v1/health` | API status for clients: service, version, API version |
+| GET | `/health/live` | Process liveness |
+| GET | `/health/ready` | Dependency readiness |
+| GET | `/api/v1/health` | API status |
+| POST | `/api/v1/auth/otp/request` | Send a sign-in code to a phone number or email address |
+| POST | `/api/v1/auth/otp/verify` | Verify a sign-in code and start a device session |
+| POST | `/api/v1/auth/token/refresh` | Exchange a refresh token for a new token pair (rotation) |
+| POST | `/api/v1/auth/logout` | Sign out this device |
+| POST | `/api/v1/auth/recovery` | Sign in with a recovery code; signs out every other device |
+| GET | `/api/v1/users/me` | My profile |
+| PATCH | `/api/v1/users/me` | Update profile |
+| PUT | `/api/v1/users/me/active-family` | Switch the active family |
+| POST | `/api/v1/users/me/recovery-codes` | Generate a new set of recovery codes (shown once) |
+| GET | `/api/v1/devices` | My signed-in devices |
+| DELETE | `/api/v1/devices/{device_id}` | Sign out one device |
+| POST | `/api/v1/devices/revoke-others` | Sign out every other device |
+| GET | `/api/v1/families` | My families |
+| POST | `/api/v1/families` | Create a family (you become its owner) |
+| GET | `/api/v1/families/{family_id}` | A family |
+| PATCH | `/api/v1/families/{family_id}` | Rename |
+| POST | `/api/v1/families/{family_id}/transfer-ownership` | Make another member the owner (you become an administrator) |
+| POST | `/api/v1/families/{family_id}/leave` | Leave a family |
+| GET | `/api/v1/families/{family_id}/members` | Member profiles you can see |
+| POST | `/api/v1/families/{family_id}/members` | Add a member profile |
+| GET | `/api/v1/families/{family_id}/members/{member_id}` | A member profile (access is audited) |
+| PATCH | `/api/v1/families/{family_id}/members/{member_id}` | Edit a member profile |
+| DELETE | `/api/v1/families/{family_id}/members/{member_id}` | Remove a member profile |
+| GET | `/api/v1/families/{family_id}/memberships` | People with access to this family |
+| PATCH | `/api/v1/families/{family_id}/memberships/{membership_id}` | Change a person's role or caregiver assignments |
+| DELETE | `/api/v1/families/{family_id}/memberships/{membership_id}` | Remove a person's access to this family |
+| GET | `/api/v1/families/{family_id}/audit-events` | Security and access history for this family |
+| POST | `/api/v1/families/{family_id}/invitations` | Invite someone by phone number or email |
+| GET | `/api/v1/families/{family_id}/invitations` | Invitations sent for this family |
+| DELETE | `/api/v1/families/{family_id}/invitations/{invitation_id}` | Cancel a pending invitation |
+| GET | `/api/v1/invitations` | Invitations for me |
+| POST | `/api/v1/invitations/{invitation_id}/accept` | Join the family |
+| POST | `/api/v1/invitations/{invitation_id}/decline` | Decline an invitation |
 
 ## Documentation
 
 - Product: [vision](docs/product/PRODUCT_VISION.md) · [design system](docs/product/DESIGN_SYSTEM.md)
 - Architecture: [system](docs/architecture/SYSTEM_ARCHITECTURE.md) · [repository](docs/architecture/REPOSITORY_STRUCTURE.md) · [Android](docs/architecture/ANDROID_ARCHITECTURE.md) · [backend](docs/architecture/BACKEND_ARCHITECTURE.md)
 - [API conventions](docs/api/API_CONVENTIONS.md) · [Database conventions](docs/database/DATABASE_CONVENTIONS.md)
-- [Security and privacy](docs/security/SECURITY_AND_PRIVACY.md) · [Testing strategy](docs/testing/TESTING_STRATEGY.md)
+- [Security and privacy](docs/security/SECURITY_AND_PRIVACY.md) · [Authentication](docs/security/AUTHENTICATION.md) · [Access control](docs/security/ACCESS_CONTROL.md) · [Audit logging](docs/security/AUDIT_LOGGING.md) · [OTP delivery](docs/security/OTP_DELIVERY.md) · [Testing strategy](docs/testing/TESTING_STRATEGY.md)
 - [Technology decisions (ADRs)](docs/decisions/TECHNOLOGY_DECISIONS.md) · [Roadmap](docs/IMPLEMENTATION_ROADMAP.md) · [Development workflow](docs/DEVELOPMENT_WORKFLOW.md)
 
 ## Privacy
