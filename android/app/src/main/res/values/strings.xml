@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Mealth</string>
+
+    <!-- Navigation -->
+    <string name="nav_home">Home</string>
+    <string name="nav_family">Family</string>
+    <string name="nav_vault">Vault</string>
+    <string name="nav_ask">Ask</string>
+    <string name="nav_health">Health</string>
+
+    <!-- Onboarding -->
+    <string name="onboarding_eyebrow">Welcome to Mealth</string>
+    <string name="onboarding_title">Your family\'s health, gently organised.</string>
+    <string name="onboarding_body">Keep every report, prescription and appointment in one calm place, and simply ask when you need something.</string>
+    <string name="onboarding_cta">Get started</string>
+
+    <!-- Home -->
+    <string name="home_greeting">Good to see you</string>
+    <string name="home_prompt">What would you like to know about your family\'s health?</string>
+    <string name="home_ask_placeholder">Ask Mealth anything…</string>
+    <string name="home_connection_title">Connection</string>
+    <string name="home_connection_checking">Checking the Mealth service…</string>
+    <string name="home_connection_ok">Connected to %1$s %2$s</string>
+    <string name="retry">Try again</string>
+
+    <!-- Feature foundations (screens arrive in later milestones) -->
+    <string name="family_title">Family</string>
+    <string name="family_body">Add the people you care for and keep their health records together, with clear permissions for each person.</string>
+    <string name="vault_title">Medical Vault</string>
+    <string name="vault_body">Reports, prescriptions and scans, privately stored and easy to find again.</string>
+    <string name="ask_title">Ask Mealth</string>
+    <string name="ask_body">Ask questions about your family\'s records in your own words, by typing or speaking.</string>
+    <string name="health_title">Health</string>
+    <string name="health_body">Timelines, medications, appointments and insights for every family member.</string>
+    <string name="coming_soon">Arriving in an upcoming release</string>
+
+    <!-- Errors -->
+    <string name="error_network">We couldn\'t reach Mealth. Check your connection and try again.</string>
+    <string name="error_timeout">Mealth is taking too long to respond. Please try again.</string>
+    <string name="error_server">Something went wrong on our side. Please try again shortly.</string>
+    <string name="error_unauthorized">Please sign in again to continue.</string>
+    <string name="error_not_found">We couldn\'t find what you were looking for.</string>
+    <string name="error_unknown">Something unexpected happened. Please try again.</string>
+</resources>

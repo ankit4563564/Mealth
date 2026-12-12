@@ -1,0 +1,48 @@
+# --- Secrets & local configuration -------------------------------------------
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.keystore
+*.jks
+keystore.properties
+local.properties
+google-services.json
+
+# --- OS / editors ----------------------------------------------------------------
+.DS_Store
+Thumbs.db
+.idea/
+*.iml
+.vscode/
+*.swp
+
+# --- Tooling downloaded by scripts ----------------------------------------------
+.tools/
+
+# --- Python / backend ----------------------------------------------------------
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+dist/
+build/
+
+# --- Android / Gradle ----------------------------------------------------------
+.gradle/
+.kotlin/
+android/build/
+android/app/build/
+android/captures/
+android/.externalNativeBuild/
+android/.cxx/
+*.apk
+*.aab
+*.hprof
+# The wrapper JAR is required to build; keep it.
+!android/gradle/wrapper/gradle-wrapper.jar

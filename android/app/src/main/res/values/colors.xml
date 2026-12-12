@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Brand colours for XML-only surfaces (launcher icon, splash). Compose uses
+     com.mealth.app.core.designsystem.theme.MealthColors. -->
+<resources>
+    <color name="midnight_indigo">#FF171A35</color>
+    <color name="indigo">#FF8B78D9</color>
+    <color name="lavender">#FFC5B4FF</color>
+    <color name="warm_ivory">#FFF5F1EA</color>
+    <color name="soft_mint">#FFDCEFE5</color>
+</resources>

@@ -1,0 +1,77 @@
+# Mealth local development infrastructure.
+#
+#   scripts/dev-up.sh            (or)
+#   docker compose --env-file .env -f infrastructure/docker/compose.yaml up -d --wait
+#
+# Every port is bound to 127.0.0.1 only and every credential comes from .env.
+# These services are for local development, never production.
+name: mealth
+
+services:
+  postgres:
+    # PostgreSQL 16 with the pgvector extension available.
+    image: pgvector/pgvector:0.8.1-pg16
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:?set POSTGRES_DB in .env}
+      POSTGRES_USER: ${POSTGRES_USER:?set POSTGRES_USER in .env}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+      POSTGRES_INITDB_ARGS: "--encoding=UTF8 --locale=C.UTF-8"
+      TZ: UTC
+      PGTZ: UTC
+    ports:
+      - "127.0.0.1:${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+      - ../database/init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U \"$${POSTGRES_USER}\" -d \"$${POSTGRES_DB}\""]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 10s
+
+  object-storage:
+    # SeaweedFS provides a private, S3-compatible endpoint. See ADR-007 in
+    # docs/decisions/TECHNOLOGY_DECISIONS.md for why this replaces MinIO.
+    image: chrislusf/seaweedfs:4.57
+    restart: unless-stopped
+    entrypoint: ["/bin/sh", "/etc/seaweedfs/entrypoint.sh"]
+    environment:
+      S3_ACCESS_KEY_ID: ${OBJECT_STORAGE_ACCESS_KEY_ID:?set OBJECT_STORAGE_ACCESS_KEY_ID in .env}
+      S3_SECRET_ACCESS_KEY: ${OBJECT_STORAGE_SECRET_ACCESS_KEY:?set OBJECT_STORAGE_SECRET_ACCESS_KEY in .env}
+    ports:
+      - "127.0.0.1:${OBJECT_STORAGE_PORT:-8333}:8333"
+    volumes:
+      - object-storage-data:/data
+      - ./seaweedfs/entrypoint.sh:/etc/seaweedfs/entrypoint.sh:ro
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1:8333/healthz"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+      start_period: 10s
+
+  object-storage-init:
+    # One-shot job: idempotently creates the private bucket the API stores documents in,
+    # using a signed S3 request (the same path the API uses).
+    image: amazon/aws-cli:2.27.0
+    depends_on:
+      object-storage:
+        condition: service_healthy
+    environment:
+      AWS_ACCESS_KEY_ID: ${OBJECT_STORAGE_ACCESS_KEY_ID:?set OBJECT_STORAGE_ACCESS_KEY_ID in .env}
+      AWS_SECRET_ACCESS_KEY: ${OBJECT_STORAGE_SECRET_ACCESS_KEY:?set OBJECT_STORAGE_SECRET_ACCESS_KEY in .env}
+      AWS_DEFAULT_REGION: us-east-1
+      BUCKET: ${OBJECT_STORAGE_BUCKET:?set OBJECT_STORAGE_BUCKET in .env}
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - >-
+        aws --endpoint-url http://object-storage:8333 s3api head-bucket --bucket "$$BUCKET"
+        2>/dev/null && echo "bucket $$BUCKET already exists" ||
+        aws --endpoint-url http://object-storage:8333 s3api create-bucket --bucket "$$BUCKET"
+    restart: "no"
+
+volumes:
+  postgres-data:
+  object-storage-data:
