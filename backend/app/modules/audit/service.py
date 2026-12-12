@@ -54,6 +54,17 @@ class AuditAction:
     ASSIGNMENTS_CHANGED = "access.assignments_changed"
     ACCESS_REVOKED = "access.revoked"
     PERMISSION_DENIED = "access.denied"
+    DOCUMENT_UPLOADED = "document.uploaded"
+    DOCUMENT_UPLOAD_CANCELLED = "document.upload_cancelled"
+    DOCUMENT_VIEWED = "document.viewed"
+    DOCUMENT_DOWNLOADED = "document.downloaded"
+    DOCUMENT_UPDATED = "document.updated"
+    DOCUMENT_DELETED = "document.deleted"
+    DOCUMENT_RESTORED = "document.restored"
+    DOCUMENT_REPROCESSED = "document.reprocessed"
+    EXTRACTION_REVIEWED = "extraction.reviewed"
+    FACT_CONFIRMED = "fact.confirmed"
+    FACT_RETRACTED = "fact.retracted"
 
 
 def _values(

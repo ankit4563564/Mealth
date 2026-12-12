@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import os
 from collections.abc import AsyncIterator, Iterator
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
@@ -28,12 +29,20 @@ from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, async_sessionmaker
 from app.core.config import Environment, LogFormat, Settings
 from app.core.database import create_engine, create_session_factory
 from app.core.state import AppResources
+from app.core.storage import S3ObjectStorage
 from app.integrations.otp import RecordingOtpSender
 from app.main import create_app
+from tests.memory_storage import MemoryStorage
 
 BACKEND_ROOT = Path(__file__).resolve().parents[1]
 TEST_DATABASE_URL = os.environ.get("MEALTH_TEST_DATABASE_URL")
 TEST_APP_DATABASE_URL = os.environ.get("MEALTH_TEST_APP_DATABASE_URL")
+TEST_WORKER_DATABASE_URL = os.environ.get("MEALTH_TEST_WORKER_DATABASE_URL")
+# A real S3-compatible endpoint (local SeaweedFS) for vault tests; skipped when unset.
+TEST_STORAGE_ENDPOINT = os.environ.get("MEALTH_TEST_OBJECT_STORAGE_ENDPOINT_URL")
+TEST_STORAGE_KEY = os.environ.get("MEALTH_TEST_OBJECT_STORAGE_ACCESS_KEY_ID", "")
+TEST_STORAGE_SECRET = os.environ.get("MEALTH_TEST_OBJECT_STORAGE_SECRET_ACCESS_KEY", "")
+TEST_STORAGE_BUCKET = "mealth-test"
 
 TEST_TOKEN_SECRET = "test-token-secret-0123456789abcdefghijklmnop"
 TEST_PEPPER = "test-pepper-0123456789abcdefghijklmnopqrstuv"
@@ -59,9 +68,9 @@ def make_settings(**overrides: Any) -> Settings:
     return Settings(_env_file=None, **values)
 
 
-class FakeStorage:
+class FakeStorage(MemoryStorage):
     def __init__(self, error: Exception | None = None) -> None:
-        self.bucket = "mealth-test"
+        super().__init__()
         self.error = error
 
     async def check(self) -> None:
@@ -149,6 +158,7 @@ DATA_TABLES = (
     "otp_challenges",
     "auth_rate_events",
     "audit_events",
+    "background_jobs",
     "families",
     "users",
 )
@@ -205,3 +215,74 @@ async def api(
     transport = httpx2.ASGITransport(app=app)
     async with httpx2.AsyncClient(transport=transport, base_url="http://mealth.test") as client:
         yield client, sender
+
+
+# --- Medical Vault fixtures -----------------------------------------------------------
+
+
+def storage_settings(**overrides: Any) -> Settings:
+    return make_settings(
+        database_url=TEST_APP_DATABASE_URL or TEST_DATABASE_URL,
+        object_storage_endpoint_url=TEST_STORAGE_ENDPOINT,
+        object_storage_access_key_id=TEST_STORAGE_KEY,
+        object_storage_secret_access_key=TEST_STORAGE_SECRET,
+        object_storage_bucket=TEST_STORAGE_BUCKET,
+        worker_database_url=TEST_WORKER_DATABASE_URL,
+        **overrides,
+    )
+
+
+@pytest.fixture(scope="session")
+def s3_storage() -> S3ObjectStorage:
+    if not TEST_STORAGE_ENDPOINT:
+        pytest.skip("MEALTH_TEST_OBJECT_STORAGE_ENDPOINT_URL is not set")
+    storage = S3ObjectStorage.from_settings(storage_settings())
+    client = storage._client
+    try:
+        client.head_bucket(Bucket=TEST_STORAGE_BUCKET)
+    except Exception:
+        client.create_bucket(Bucket=TEST_STORAGE_BUCKET)
+    return storage
+
+
+@pytest.fixture(scope="session")
+async def worker_engine(migrated_database_url: str) -> AsyncIterator[AsyncEngine]:
+    """Connects as the restricted worker role, exactly like ``python -m app.workers``."""
+    if not TEST_WORKER_DATABASE_URL:
+        pytest.skip("MEALTH_TEST_WORKER_DATABASE_URL is not set")
+    test_engine = create_engine(make_settings(database_url=TEST_WORKER_DATABASE_URL))
+    yield test_engine
+    await test_engine.dispose()
+
+
+@dataclass
+class VaultApi:
+    client: Any
+    sender: RecordingOtpSender
+    storage: S3ObjectStorage
+    resources: AppResources
+
+
+@pytest.fixture
+async def vault_api(
+    app_engine: AsyncEngine, clean_db: None, s3_storage: S3ObjectStorage
+) -> AsyncIterator[VaultApi]:
+    """The API with real object storage, for upload and download flows."""
+    import httpx2
+
+    settings = storage_settings(
+        vault_multipart_threshold_bytes=6 * 1024 * 1024, vault_part_size_bytes=5 * 1024 * 1024
+    )
+    sender = RecordingOtpSender()
+    resources = AppResources(
+        settings=settings,
+        engine=app_engine,
+        session_factory=create_session_factory(app_engine),
+        storage=s3_storage,
+        otp_sender=sender,
+    )
+    app = create_app(settings, resource_factory=lambda _: resources)
+    app.state.resources = resources
+    transport = httpx2.ASGITransport(app=app)
+    async with httpx2.AsyncClient(transport=transport, base_url="http://mealth.test") as client:
+        yield VaultApi(client, sender, s3_storage, resources)

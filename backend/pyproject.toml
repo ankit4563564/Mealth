@@ -17,6 +17,11 @@ dependencies = [
     "phonenumbers>=9.0,<10",
     "email-validator>=2.4,<3",
     "httpx2>=2.18,<3",
+    "pypdfium2>=5.15,<6",
+    "opencv-python-headless>=5.1,<6",
+    "pillow>=13.0,<14",
+    "pillow-heif>=1.9,<2",
+    "numpy>=2.5,<3",
 ]
 
 [dependency-groups]
@@ -26,6 +31,7 @@ dev = [
     "ruff>=0.17,<0.18",
     "mypy>=2.4,<3",
     "boto3-stubs[s3]>=1.44,<2",
+    "reportlab>=5.1,<6",
 ]
 
 [tool.uv]
@@ -45,12 +51,18 @@ ignore = []
 "tests/**" = ["S101", "S105", "S106"]
 # Fixed SQL text built from module constants only; no runtime input.
 "migrations/access_control_*.py" = ["S608"]
+"migrations/vault_*.py" = ["S608"]
 
 [tool.mypy]
 python_version = "3.12"
 strict = true
 plugins = ["pydantic.mypy"]
 files = ["app", "tests"]
+
+[[tool.mypy.overrides]]
+# reportlab ships no type information; it only builds synthetic test documents.
+module = ["reportlab", "reportlab.*"]
+ignore_missing_imports = true
 
 
 [tool.pytest.ini_options]

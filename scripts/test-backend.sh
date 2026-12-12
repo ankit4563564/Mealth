@@ -29,5 +29,11 @@ if [[ "$exists" != "1" ]]; then
   compose exec -T postgres psql -U "$pg_user" -d "$pg_db" -c "CREATE DATABASE \"$db_name\""
 fi
 "$REPO_ROOT/scripts/ensure-app-role.sh" > /dev/null
-app_url="${MEALTH_TEST_APP_DATABASE_URL:-$(env_value MEALTH_TEST_APP_DATABASE_URL)}"
-MEALTH_TEST_DATABASE_URL="$test_url" MEALTH_TEST_APP_DATABASE_URL="$app_url" uv run pytest "$@"
+export MEALTH_TEST_DATABASE_URL="$test_url"
+export MEALTH_TEST_APP_DATABASE_URL="${MEALTH_TEST_APP_DATABASE_URL:-$(env_value MEALTH_TEST_APP_DATABASE_URL)}"
+export MEALTH_TEST_WORKER_DATABASE_URL="${MEALTH_TEST_WORKER_DATABASE_URL:-$(env_value MEALTH_TEST_WORKER_DATABASE_URL)}"
+# Vault tests use the local SeaweedFS with its own bucket (created by the test fixtures).
+export MEALTH_TEST_OBJECT_STORAGE_ENDPOINT_URL="${MEALTH_TEST_OBJECT_STORAGE_ENDPOINT_URL:-$(env_value MEALTH_OBJECT_STORAGE_ENDPOINT_URL)}"
+export MEALTH_TEST_OBJECT_STORAGE_ACCESS_KEY_ID="${MEALTH_TEST_OBJECT_STORAGE_ACCESS_KEY_ID:-$(env_value MEALTH_OBJECT_STORAGE_ACCESS_KEY_ID)}"
+export MEALTH_TEST_OBJECT_STORAGE_SECRET_ACCESS_KEY="${MEALTH_TEST_OBJECT_STORAGE_SECRET_ACCESS_KEY:-$(env_value MEALTH_OBJECT_STORAGE_SECRET_ACCESS_KEY)}"
+uv run pytest "$@"

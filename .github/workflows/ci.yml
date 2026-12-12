@@ -36,6 +36,12 @@ jobs:
       # Owner role: migrations and fixtures. Restricted role: what the API runs as (RLS applies).
       MEALTH_TEST_DATABASE_URL: postgresql+psycopg://mealth:ci_only_password@127.0.0.1:5432/mealth_test
       MEALTH_TEST_APP_DATABASE_URL: postgresql+psycopg://mealth_app:ci_only_app_password@127.0.0.1:5432/mealth_test
+      # Background worker role: no user context, one family per job transaction.
+      MEALTH_TEST_WORKER_DATABASE_URL: postgresql+psycopg://mealth_worker:ci_only_worker_password@127.0.0.1:5432/mealth_test
+      # Real S3-compatible storage (SeaweedFS) for signed-URL, multipart and expiry tests.
+      MEALTH_TEST_OBJECT_STORAGE_ENDPOINT_URL: http://127.0.0.1:8333
+      MEALTH_TEST_OBJECT_STORAGE_ACCESS_KEY_ID: mealth_local_access_key
+      MEALTH_TEST_OBJECT_STORAGE_SECRET_ACCESS_KEY: mealth_local_secret_key
     steps:
       - uses: actions/checkout@v4
       - uses: astral-sh/setup-uv@v6
@@ -51,6 +57,13 @@ jobs:
         run: |
           psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U mealth -d mealth_test -c \
             "CREATE ROLE mealth_app LOGIN NOSUPERUSER NOBYPASSRLS NOCREATEDB NOCREATEROLE PASSWORD 'ci_only_app_password'"
+          psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U mealth -d mealth_test -c \
+            "CREATE ROLE mealth_worker LOGIN NOSUPERUSER NOBYPASSRLS NOCREATEDB NOCREATEROLE PASSWORD 'ci_only_worker_password'"
+      - name: Start object storage (SeaweedFS, same image and config as local development)
+        working-directory: .
+        run: |
+          cp .env.example .env
+          docker compose --env-file .env -f infrastructure/docker/compose.yaml up -d --wait object-storage
       - name: Formatting
         run: uv run ruff format --check .
       - name: Lint

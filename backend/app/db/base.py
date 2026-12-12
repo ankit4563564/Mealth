@@ -29,6 +29,9 @@ class Base(DeclarativeBase):
         datetime: DateTime(timezone=True),
         uuid.UUID: UUID(as_uuid=True),
     }
+    # Fetch server-generated values (updated_at, defaults) with RETURNING at flush time,
+    # so async code never triggers an implicit lazy load of an expired column.
+    __mapper_args__ = {"eager_defaults": True}  # noqa: RUF012
 
 
 class UUIDPrimaryKeyMixin:

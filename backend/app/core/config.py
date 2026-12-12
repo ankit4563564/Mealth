@@ -19,6 +19,7 @@ _DEVELOPMENT_ONLY_SECRETS = frozenset(
     {
         "mealth_local_password",
         "mealth_local_app_password",
+        "mealth_local_worker_password",
         "mealth_local_access_key",
         "mealth_local_secret_key",
         "mealth_local_token_secret_change_me_0123456789abcdef",
@@ -88,6 +89,23 @@ class Settings(BaseSettings):
     object_storage_access_key_id: SecretStr
     object_storage_secret_access_key: SecretStr
     object_storage_force_path_style: bool = True
+    # Host that devices use for signed upload/download URLs, when it differs from the
+    # endpoint the API itself uses (e.g. http://10.0.2.2:8333 for the Android emulator).
+    object_storage_public_endpoint_url: HttpUrl | None = None
+
+    # --- Medical Vault --------------------------------------------------------------
+    vault_max_upload_bytes: int = Field(default=50 * 1024 * 1024, ge=1024, le=512 * 1024 * 1024)
+    # Files above this size are uploaded in parts (resumable, retried part by part).
+    vault_multipart_threshold_bytes: int = Field(default=8 * 1024 * 1024, ge=5 * 1024 * 1024)
+    vault_part_size_bytes: int = Field(default=8 * 1024 * 1024, ge=5 * 1024 * 1024)
+    vault_upload_url_ttl_seconds: int = Field(default=900, ge=60, le=3600)
+    vault_download_url_ttl_seconds: int = Field(default=300, ge=30, le=900)
+    # Deleted documents can be restored for this long, then they are purged.
+    vault_deleted_retention_days: int = Field(default=30, ge=0, le=365)
+    vault_max_pages: int = Field(default=60, ge=1, le=500)
+
+    # Background workers connect as a separate restricted role (mealth_worker).
+    worker_database_url: PostgresDsn | None = None
 
     readiness_timeout_seconds: float = Field(default=3.0, gt=0, le=30)
 
@@ -173,7 +191,10 @@ class Settings(BaseSettings):
             self.object_storage_secret_access_key.get_secret_value(),
             self.auth_token_secret.get_secret_value(),
             self.auth_pepper.get_secret_value(),
-        }
+            (self.worker_database_url.hosts()[0].get("password") or "")
+            if self.worker_database_url
+            else "",
+        } - {""}
         if secrets & _DEVELOPMENT_ONLY_SECRETS:
             problems.append("development-only credentials are not allowed")
         if (
@@ -181,6 +202,11 @@ class Settings(BaseSettings):
             and self.object_storage_endpoint_url.scheme != "https"
         ):
             problems.append("object storage endpoint must use https")
+        if (
+            self.object_storage_public_endpoint_url is not None
+            and self.object_storage_public_endpoint_url.scheme != "https"
+        ):
+            problems.append("public object storage endpoint must use https")
         if self.otp_provider is OtpProvider.DEVELOPMENT:
             problems.append("the development OTP provider is not allowed")
         if not self.database_require_restricted_role:

@@ -19,6 +19,9 @@ from sqlalchemy.orm import Session, SessionTransaction
 from app.core.config import Settings
 
 RLS_USER_KEY = "mealth.rls_user_id"
+# Background workers connect as a separate role whose policies read this setting
+# instead of a user: a job may touch exactly one family per transaction.
+RLS_JOB_FAMILY_KEY = "mealth.rls_job_family_id"
 
 
 def create_engine(settings: Settings, database_url: str | None = None) -> AsyncEngine:
@@ -61,6 +64,13 @@ def _apply_rls_context(connection: Connection, user_id: uuid.UUID | None) -> Non
     )
 
 
+def _apply_job_family_context(connection: Connection, family_id: uuid.UUID | None) -> None:
+    connection.execute(
+        text("SELECT set_config('mealth.job_family_id', :family_id, true)"),
+        {"family_id": str(family_id) if family_id else ""},
+    )
+
+
 @event.listens_for(Session, "after_begin")
 def _on_transaction_begin(
     session: Session, transaction: SessionTransaction, connection: Connection
@@ -68,6 +78,9 @@ def _on_transaction_begin(
     user_id = session.info.get(RLS_USER_KEY)
     if user_id is not None:
         _apply_rls_context(connection, user_id)
+    family_id = session.info.get(RLS_JOB_FAMILY_KEY)
+    if family_id is not None:
+        _apply_job_family_context(connection, family_id)
 
 
 async def set_rls_user(session: AsyncSession, user_id: uuid.UUID | None) -> None:
@@ -79,6 +92,17 @@ async def set_rls_user(session: AsyncSession, user_id: uuid.UUID | None) -> None
     if session.in_transaction():
         connection = await session.connection()
         await connection.run_sync(_apply_rls_context, user_id)
+
+
+async def set_job_family(session: AsyncSession, family_id: uuid.UUID | None) -> None:
+    """Scope a worker session to one family's rows (worker role policies only)."""
+    if family_id is None:
+        session.info.pop(RLS_JOB_FAMILY_KEY, None)
+    else:
+        session.info[RLS_JOB_FAMILY_KEY] = family_id
+    if session.in_transaction():
+        connection = await session.connection()
+        await connection.run_sync(_apply_job_family_context, family_id)
 
 
 def rls_user(session: AsyncSession) -> uuid.UUID | None:

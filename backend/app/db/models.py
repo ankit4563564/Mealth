@@ -18,6 +18,20 @@ from app.modules.families.models import (
     FamilyMember,
     FamilyMembership,
 )
+from app.modules.vault.models import (
+    ConfirmedFact,
+    DocumentClassification,
+    DocumentEvent,
+    DocumentPage,
+    DocumentTag,
+    DocumentVersion,
+    ExtractedField,
+    ExtractedItem,
+    ExtractionCorrection,
+    ExtractionRun,
+    MedicalDocument,
+    VaultDomainEvent,
+)
 from app.workers.models import BackgroundJob
 
 __all__ = [
@@ -27,13 +41,25 @@ __all__ = [
     "BackgroundJob",
     "Base",
     "CaregiverAssignment",
+    "ConfirmedFact",
+    "DocumentClassification",
+    "DocumentEvent",
+    "DocumentPage",
+    "DocumentTag",
+    "DocumentVersion",
+    "ExtractedField",
+    "ExtractedItem",
+    "ExtractionCorrection",
+    "ExtractionRun",
     "Family",
     "FamilyInvitation",
     "FamilyMember",
     "FamilyMembership",
+    "MedicalDocument",
     "OtpChallenge",
     "RecoveryCode",
     "RefreshToken",
     "User",
     "UserIdentity",
+    "VaultDomainEvent",
 ]
