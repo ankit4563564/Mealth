@@ -56,7 +56,10 @@ async def ready(resources: Resources) -> JSONResponse:
     """Returns 200 only when PostgreSQL (with pgvector) and object storage are reachable."""
     timeout = resources.settings.readiness_timeout_seconds
     names_and_checks: dict[str, Callable[[], Awaitable[None]]] = {
-        "database": lambda: check_database(resources.engine),
+        "database": lambda: check_database(
+            resources.engine,
+            require_restricted_role=resources.settings.database_require_restricted_role,
+        ),
         "object_storage": resources.storage.check,
     }
     results = await asyncio.gather(

@@ -13,11 +13,11 @@ from app.core.errors import ApiError
 from tests.conftest import FakeStorage, build_client, make_settings
 
 
-async def _database_ok(_: object) -> None:
+async def _database_ok(_: object, **__: object) -> None:
     return None
 
 
-async def _database_down(_: object) -> None:
+async def _database_down(_: object, **__: object) -> None:
     raise ConnectionError("connection refused: postgres://secret-host")
 
 
@@ -183,6 +183,9 @@ def test_docs_are_disabled_in_production() -> None:
             environment=Environment.PRODUCTION,
             database_url="postgresql+psycopg://mealth:strong@db.internal/mealth",
             object_storage_endpoint_url="https://storage.example.com",
+            otp_provider="webhook",
+            otp_webhook_url="https://otp-relay.internal.example/send",
+            otp_webhook_secret="webhook-signing-secret-0123456789",
         )
     )
     with client:

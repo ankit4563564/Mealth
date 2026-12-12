@@ -14,7 +14,8 @@ pytestmark = pytest.mark.integration
 
 
 async def test_database_check_passes_with_pgvector(engine: AsyncEngine) -> None:
-    await check_database(engine)
+    # The owner connection is not a safe API role; skip that part of the check here.
+    await check_database(engine, require_restricted_role=False)
 
 
 async def test_connections_use_utc(engine: AsyncEngine) -> None:

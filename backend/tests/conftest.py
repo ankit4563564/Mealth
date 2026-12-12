@@ -3,6 +3,12 @@
 Unit tests need no infrastructure. Integration tests (``-m integration``) need a
 PostgreSQL database with pgvector, given by ``MEALTH_TEST_DATABASE_URL``; they are
 skipped when it is not set.
+
+Two connections are used, exactly as in production:
+
+* ``MEALTH_TEST_DATABASE_URL``: the schema owner. Runs migrations and test fixtures.
+* ``MEALTH_TEST_APP_DATABASE_URL``: the restricted ``mealth_app`` role the API uses,
+  so API and direct-database tests exercise row-level security for real.
 """
 
 from __future__ import annotations
@@ -22,10 +28,15 @@ from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, async_sessionmaker
 from app.core.config import Environment, LogFormat, Settings
 from app.core.database import create_engine, create_session_factory
 from app.core.state import AppResources
+from app.integrations.otp import RecordingOtpSender
 from app.main import create_app
 
 BACKEND_ROOT = Path(__file__).resolve().parents[1]
 TEST_DATABASE_URL = os.environ.get("MEALTH_TEST_DATABASE_URL")
+TEST_APP_DATABASE_URL = os.environ.get("MEALTH_TEST_APP_DATABASE_URL")
+
+TEST_TOKEN_SECRET = "test-token-secret-0123456789abcdefghijklmnop"
+TEST_PEPPER = "test-pepper-0123456789abcdefghijklmnopqrstuv"
 
 
 def make_settings(**overrides: Any) -> Settings:
@@ -41,6 +52,8 @@ def make_settings(**overrides: Any) -> Settings:
         "object_storage_access_key_id": "test-access-key",
         "object_storage_secret_access_key": "test-secret-key",
         "readiness_timeout_seconds": 1.0,
+        "auth_token_secret": TEST_TOKEN_SECRET,
+        "auth_pepper": TEST_PEPPER,
     }
     values.update(overrides)
     return Settings(_env_file=None, **values)
@@ -63,6 +76,7 @@ def fake_resources(settings: Settings, storage: FakeStorage | None = None) -> Ap
         engine=engine,
         session_factory=create_session_factory(engine),
         storage=storage or FakeStorage(),
+        otp_sender=RecordingOtpSender(),
     )
 
 
@@ -119,3 +133,75 @@ async def clean_jobs(engine: AsyncEngine) -> None:
 
     async with engine.begin() as connection:
         await connection.execute(text("TRUNCATE background_jobs"))
+
+
+# --- access-control fixtures ----------------------------------------------------------
+
+DATA_TABLES = (
+    "caregiver_assignments",
+    "family_invitations",
+    "family_members",
+    "family_memberships",
+    "refresh_tokens",
+    "recovery_codes",
+    "auth_sessions",
+    "user_identities",
+    "otp_challenges",
+    "auth_rate_events",
+    "audit_events",
+    "families",
+    "users",
+)
+
+
+@pytest.fixture(scope="session")
+def app_database_url(migrated_database_url: str) -> str:
+    if not TEST_APP_DATABASE_URL:
+        pytest.skip("MEALTH_TEST_APP_DATABASE_URL is not set")
+    return TEST_APP_DATABASE_URL
+
+
+@pytest.fixture(scope="session")
+async def app_engine(app_database_url: str) -> AsyncIterator[AsyncEngine]:
+    """Connects as the restricted application role, exactly like the API."""
+    test_engine = create_engine(make_settings(database_url=app_database_url))
+    yield test_engine
+    await test_engine.dispose()
+
+
+async def reset_data(owner_engine: AsyncEngine) -> None:
+    """Empties every identity/family table. Runs as the owner with triggers disabled,
+    because the audit log refuses TRUNCATE by design (local superuser only)."""
+    from sqlalchemy import text
+
+    async with owner_engine.begin() as connection:
+        await connection.execute(text("SET LOCAL session_replication_role = replica"))
+        await connection.execute(text(f"TRUNCATE {', '.join(DATA_TABLES)} CASCADE"))
+
+
+@pytest.fixture
+async def clean_db(engine: AsyncEngine) -> None:
+    await reset_data(engine)
+
+
+@pytest.fixture
+async def api(
+    app_engine: AsyncEngine, clean_db: None
+) -> AsyncIterator[tuple[Any, RecordingOtpSender]]:
+    """An in-process API backed by the real database through the restricted role."""
+    import httpx2
+
+    settings = make_settings(database_url=TEST_APP_DATABASE_URL)
+    sender = RecordingOtpSender()
+    resources = AppResources(
+        settings=settings,
+        engine=app_engine,
+        session_factory=create_session_factory(app_engine),
+        storage=FakeStorage(),
+        otp_sender=sender,
+    )
+    app = create_app(settings, resource_factory=lambda _: resources)
+    app.state.resources = resources  # ASGITransport does not run the lifespan
+    transport = httpx2.ASGITransport(app=app)
+    async with httpx2.AsyncClient(transport=transport, base_url="http://mealth.test") as client:
+        yield client, sender

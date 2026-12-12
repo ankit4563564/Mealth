@@ -10,7 +10,7 @@ uv run ruff check .
 uv run mypy
 
 if [[ "${1:-}" == "--unit" ]]; then
-  uv run pytest -m "not integration"
+  uv run pytest -m "not integration" "${@:2}"
   exit 0
 fi
 
@@ -28,4 +28,6 @@ exists="$(compose exec -T postgres psql -U "$pg_user" -d "$pg_db" -tAc "SELECT 1
 if [[ "$exists" != "1" ]]; then
   compose exec -T postgres psql -U "$pg_user" -d "$pg_db" -c "CREATE DATABASE \"$db_name\""
 fi
-MEALTH_TEST_DATABASE_URL="$test_url" uv run pytest
+"$REPO_ROOT/scripts/ensure-app-role.sh" > /dev/null
+app_url="${MEALTH_TEST_APP_DATABASE_URL:-$(env_value MEALTH_TEST_APP_DATABASE_URL)}"
+MEALTH_TEST_DATABASE_URL="$test_url" MEALTH_TEST_APP_DATABASE_URL="$app_url" uv run pytest "$@"

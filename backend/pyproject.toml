@@ -13,13 +13,16 @@ dependencies = [
     "alembic>=1.20,<2",
     "psycopg[binary,pool]>=3.3,<3.4",
     "boto3>=1.44,<2",
+    "pyjwt>=2.15,<3",
+    "phonenumbers>=9.0,<10",
+    "email-validator>=2.4,<3",
+    "httpx2>=2.18,<3",
 ]
 
 [dependency-groups]
 dev = [
     "pytest>=9.2,<10",
     "pytest-asyncio>=1.5,<2",
-    "httpx2>=2.18,<3",
     "ruff>=0.17,<0.18",
     "mypy>=2.4,<3",
     "boto3-stubs[s3]>=1.44,<2",
@@ -40,6 +43,8 @@ ignore = []
 
 [tool.ruff.lint.per-file-ignores]
 "tests/**" = ["S101", "S105", "S106"]
+# Fixed SQL text built from module constants only; no runtime input.
+"migrations/access_control_*.py" = ["S608"]
 
 [tool.mypy]
 python_version = "3.12"

@@ -51,12 +51,14 @@ class ApiError(Exception):
         code: str,
         message: str,
         details: list[ErrorDetail] | None = None,
+        headers: Mapping[str, str] | None = None,
     ) -> None:
         super().__init__(message)
         self.status_code = status_code
         self.code = code
         self.message = message
         self.details = details or []
+        self.headers = dict(headers) if headers else None
 
 
 _STATUS_CODES: dict[int, str] = {
@@ -94,7 +96,23 @@ def _response(
 
 async def _api_error_handler(_: Request, exc: Exception) -> JSONResponse:
     assert isinstance(exc, ApiError)  # noqa: S101  # narrowed by registration
-    return _response(exc.status_code, exc.code, exc.message, exc.details)
+    return _response(exc.status_code, exc.code, exc.message, exc.details, exc.headers)
+
+
+# PostgreSQL "insufficient_privilege": a row-level security policy, a grant or one of
+# the access-control functions refused the statement. Application checks run first,
+# so reaching this means defense in depth caught something; report it as forbidden.
+_INSUFFICIENT_PRIVILEGE = "42501"
+
+
+async def _database_error_handler(request: Request, exc: Exception) -> JSONResponse:
+    sqlstate = getattr(getattr(exc, "orig", None), "sqlstate", None)
+    if sqlstate == _INSUFFICIENT_PRIVILEGE:
+        logger.warning("database refused a statement (insufficient privilege)")
+        return _response(
+            status.HTTP_403_FORBIDDEN, "forbidden", "You do not have access to this resource."
+        )
+    return await _unhandled_exception_handler(request, exc)
 
 
 async def _http_exception_handler(_: Request, exc: Exception) -> JSONResponse:
@@ -136,7 +154,10 @@ def _validation_detail(error: Any) -> ErrorDetail:
 
 
 def register_exception_handlers(app: FastAPI) -> None:
+    from sqlalchemy.exc import DBAPIError
+
     app.add_exception_handler(ApiError, _api_error_handler)
+    app.add_exception_handler(DBAPIError, _database_error_handler)
     app.add_exception_handler(StarletteHTTPException, _http_exception_handler)
     app.add_exception_handler(RequestValidationError, _validation_error_handler)
     app.add_exception_handler(Exception, _unhandled_exception_handler)

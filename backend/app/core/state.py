@@ -8,6 +8,7 @@ from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, async_sessionmaker
 
 from app.core.config import Settings
 from app.core.storage import ObjectStorage
+from app.integrations.otp import OtpSender
 
 
 @dataclass(frozen=True, slots=True)
@@ -16,3 +17,4 @@ class AppResources:
     engine: AsyncEngine
     session_factory: async_sessionmaker[AsyncSession]
     storage: ObjectStorage
+    otp_sender: OtpSender

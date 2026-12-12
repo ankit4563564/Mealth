@@ -22,6 +22,7 @@ from app.core.logging import configure_logging
 from app.core.middleware import REQUEST_ID_HEADER, RequestContextMiddleware
 from app.core.state import AppResources
 from app.core.storage import S3ObjectStorage
+from app.integrations.otp import build_otp_sender
 
 logger = logging.getLogger(__name__)
 
@@ -35,6 +36,7 @@ def build_resources(settings: Settings) -> AppResources:
         engine=engine,
         session_factory=create_session_factory(engine),
         storage=S3ObjectStorage.from_settings(settings),
+        otp_sender=build_otp_sender(settings),
     )
 
 

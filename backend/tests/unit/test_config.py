@@ -11,6 +11,11 @@ SAFE_DEPLOYED = {
     "object_storage_endpoint_url": "https://storage.example.com",
     "object_storage_access_key_id": "real-access-key",
     "object_storage_secret_access_key": "real-secret-key",
+    "auth_token_secret": "a-real-deployment-token-secret-0123456789abcdef",
+    "auth_pepper": "a-real-deployment-pepper-0123456789abcdefghij",
+    "otp_provider": "webhook",
+    "otp_webhook_url": "https://otp-relay.internal.example/send",
+    "otp_webhook_secret": "webhook-signing-secret-0123456789",
 }
 
 
@@ -51,6 +56,14 @@ def test_safe_production_configuration_is_accepted() -> None:
             "development-only",
         ),
         ({"object_storage_endpoint_url": "http://storage.example.com"}, "must use https"),
+        (
+            {"auth_token_secret": "mealth_local_token_secret_change_me_0123456789abcdef"},
+            "development-only",
+        ),
+        ({"auth_pepper": "mealth_local_pepper_change_me_0123456789abcdef0123"}, "development-only"),
+        ({"otp_provider": "development"}, "development OTP provider"),
+        ({"otp_webhook_url": "http://otp-relay.internal.example/send"}, "must use https"),
+        ({"database_require_restricted_role": False}, "restricted_role"),
     ],
 )
 @pytest.mark.parametrize("environment", [Environment.STAGING, Environment.PRODUCTION])
@@ -68,3 +81,13 @@ def test_local_environment_allows_development_credentials() -> None:
         debug=True,
     )
     assert settings.debug
+
+
+def test_auth_secrets_are_required_and_long() -> None:
+    with pytest.raises(ValidationError, match="auth_token_secret"):
+        make_settings(auth_token_secret="short")
+
+
+def test_webhook_provider_needs_url_and_secret() -> None:
+    with pytest.raises(ValidationError, match="otp_webhook_url"):
+        make_settings(otp_provider="webhook")

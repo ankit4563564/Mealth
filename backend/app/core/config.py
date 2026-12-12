@@ -16,7 +16,14 @@ from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
 # Credentials that only ever exist in local development. They are rejected outside of
 # the ``local`` and ``test`` environments so they can never reach a shared deployment.
 _DEVELOPMENT_ONLY_SECRETS = frozenset(
-    {"mealth_local_password", "mealth_local_access_key", "mealth_local_secret_key"}
+    {
+        "mealth_local_password",
+        "mealth_local_app_password",
+        "mealth_local_access_key",
+        "mealth_local_secret_key",
+        "mealth_local_token_secret_change_me_0123456789abcdef",
+        "mealth_local_pepper_change_me_0123456789abcdef0123",
+    }
 )
 
 
@@ -25,6 +32,13 @@ class Environment(StrEnum):
     TEST = "test"
     STAGING = "staging"
     PRODUCTION = "production"
+
+
+class OtpProvider(StrEnum):
+    # Logs codes to the API console. Only allowed in the local and test environments.
+    DEVELOPMENT = "development"
+    # POSTs signed delivery requests to an HTTPS endpoint (SMS/email gateway service).
+    WEBHOOK = "webhook"
 
 
 class LogFormat(StrEnum):
@@ -38,6 +52,8 @@ class Settings(BaseSettings):
         env_file=("../.env", ".env"),
         env_file_encoding="utf-8",
         extra="ignore",
+        # An empty value in .env (e.g. MEALTH_OTP_WEBHOOK_URL=) means "not set".
+        env_ignore_empty=True,
         frozen=True,
     )
 
@@ -58,6 +74,13 @@ class Settings(BaseSettings):
     database_max_overflow: int = Field(default=5, ge=0, le=100)
     database_pool_timeout_seconds: float = Field(default=10.0, gt=0)
     database_statement_timeout_ms: int = Field(default=15_000, ge=0)
+    # Behind PgBouncer in transaction-pooling mode, server-side prepared statements
+    # must be disabled. Row-level security context is transaction-local either way.
+    database_disable_prepared_statements: bool = False
+    # Readiness fails unless the API connects as a role that row-level security
+    # applies to (not superuser, not BYPASSRLS, owns no tables). Only switch this off
+    # for maintenance tooling that deliberately connects as the owner.
+    database_require_restricted_role: bool = True
 
     object_storage_endpoint_url: HttpUrl | None = None
     object_storage_region: str = "us-east-1"
@@ -67,6 +90,34 @@ class Settings(BaseSettings):
     object_storage_force_path_style: bool = True
 
     readiness_timeout_seconds: float = Field(default=3.0, gt=0, le=30)
+
+    # --- Authentication -------------------------------------------------------------
+    # Signs access tokens (HS256). At least 32 random characters; rotate by deploying a
+    # new value in auth_token_secret and the previous one in auth_token_previous_secret.
+    auth_token_secret: SecretStr = Field(min_length=32)
+    auth_token_previous_secret: SecretStr | None = None
+    # Keyed hash (HMAC) pepper for OTP codes, recovery codes, contact identifiers and IPs.
+    # Changing it invalidates identifier lookups; see docs/security/SECURITY_AND_PRIVACY.md.
+    auth_pepper: SecretStr = Field(min_length=32)
+    auth_issuer: str = "mealth-api"
+    access_token_ttl_seconds: int = Field(default=900, ge=60, le=3600)
+    refresh_token_ttl_days: int = Field(default=60, ge=1, le=365)
+    recent_auth_window_seconds: int = Field(default=900, ge=60, le=86_400)
+
+    otp_provider: OtpProvider = OtpProvider.DEVELOPMENT
+    otp_webhook_url: HttpUrl | None = None
+    otp_webhook_secret: SecretStr | None = None
+    otp_code_length: int = Field(default=6, ge=6, le=8)
+    otp_ttl_seconds: int = Field(default=600, ge=60, le=1800)
+    otp_max_attempts: int = Field(default=5, ge=1, le=10)
+    otp_resend_cooldown_seconds: int = Field(default=30, ge=10, le=600)
+    otp_max_requests_per_identifier_per_hour: int = Field(default=5, ge=1)
+    otp_max_requests_per_ip_per_hour: int = Field(default=30, ge=1)
+    otp_max_failed_verifications_per_hour: int = Field(default=10, ge=1)
+    recovery_max_attempts_per_hour: int = Field(default=5, ge=1)
+    invitation_ttl_days: int = Field(default=7, ge=1, le=30)
+    # Region used to interpret phone numbers entered without a country code.
+    default_phone_region: str = Field(default="IN", min_length=2, max_length=2)
 
     @field_validator("cors_allowed_origins", mode="before")
     @classmethod
@@ -90,6 +141,17 @@ class Settings(BaseSettings):
             raise ValueError("database_url must use the 'postgresql+psycopg' scheme")
         return value
 
+    @model_validator(mode="after")
+    def _validate_otp_provider(self) -> Self:
+        if self.otp_provider is OtpProvider.WEBHOOK:
+            if self.otp_webhook_url is None or self.otp_webhook_secret is None:
+                raise ValueError(
+                    "the webhook OTP provider needs otp_webhook_url and otp_webhook_secret"
+                )
+            if self.otp_webhook_url.scheme != "https" and self.is_deployed:
+                raise ValueError("otp_webhook_url must use https")
+        return self
+
     @property
     def is_deployed(self) -> bool:
         return self.environment in {Environment.STAGING, Environment.PRODUCTION}
@@ -109,6 +171,8 @@ class Settings(BaseSettings):
             self.database_url.hosts()[0].get("password") or "",
             self.object_storage_access_key_id.get_secret_value(),
             self.object_storage_secret_access_key.get_secret_value(),
+            self.auth_token_secret.get_secret_value(),
+            self.auth_pepper.get_secret_value(),
         }
         if secrets & _DEVELOPMENT_ONLY_SECRETS:
             problems.append("development-only credentials are not allowed")
@@ -117,6 +181,10 @@ class Settings(BaseSettings):
             and self.object_storage_endpoint_url.scheme != "https"
         ):
             problems.append("object storage endpoint must use https")
+        if self.otp_provider is OtpProvider.DEVELOPMENT:
+            problems.append("the development OTP provider is not allowed")
+        if not self.database_require_restricted_role:
+            problems.append("database_require_restricted_role must stay enabled")
         if problems:
             raise ValueError(
                 f"unsafe configuration for {self.environment.value}: " + "; ".join(problems)
