@@ -78,8 +78,9 @@ android {
 }
 
 kotlin {
-    jvmToolchain(17)
     compilerOptions {
+        // Java 17 bytecode; builds with any installed JDK 17 or newer.
+        jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17)
         allWarningsAsErrors.set(false)
         freeCompilerArgs.add("-Xjsr305=strict")
     }
